@@ -46,55 +46,62 @@
   }
 </script>
 
-<main class="page">
-  <header class="hero" style="text-align:center">
-    <img
-      src="{import.meta.env.BASE_URL}icon.svg"
-      width="64"
-      height="64"
-      alt=""
-      style="border-radius:16px;box-shadow:0 4px 14px rgb(0 0 0 / 0.3)"
-    />
-    <h1 style="margin-top:0.4rem">Restring</h1>
-    <p class="muted">Know when your strings are done.</p>
+<main class="page has-banner">
+  <header class="banner" style="padding-top:calc(var(--safe-top) + 1.8rem);padding-bottom:1.6rem">
+    <div class="row" style="gap:0.9rem">
+      <img
+        src="{import.meta.env.BASE_URL}icon.svg"
+        width="56"
+        height="56"
+        alt=""
+        style="border-radius:12px;border:1px solid var(--carbon-line)"
+      />
+      <div>
+        <p class="eyebrow">String Telemetry</p>
+        <h1>Restring</h1>
+        <p class="muted" style="font-size:0.86rem">Track hours, tension &amp; string life.</p>
+      </div>
+    </div>
   </header>
 
   <form class="card" onsubmit={submit}>
-    <h3>{mode === 'signup' ? 'Create account' : 'Log in'}</h3>
+    <h2>{mode === 'signup' ? 'Create account' : 'Sign in'}</h2>
 
     {#if mode === 'signup'}
       <label>Name<input bind:value={name} autocomplete="name" required /></label>
     {/if}
     <label>Email<input type="email" bind:value={email} autocomplete="email" required /></label>
-    <label
-      >Password<input
+    <label>
+      Password
+      <input
         type="password"
         bind:value={password}
         autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
         required
-      /></label
-    >
+      />
+    </label>
     {#if mode === 'signup'}
-      <label
-        >Confirm password<input type="password" bind:value={confirm} autocomplete="new-password" required /></label
-      >
+      <label>
+        Confirm password
+        <input type="password" bind:value={confirm} autocomplete="new-password" required />
+      </label>
     {/if}
 
     {#if error}<p class="error">{error}</p>{/if}
     {#if info}<p class="muted">{info}</p>{/if}
 
-    <button class="primary block" style="margin-top:1rem" disabled={busy}>
-      {busy ? 'Please wait…' : mode === 'signup' ? 'Sign up' : 'Log in'}
+    <button class="primary block" style="margin-top:1.1rem" disabled={busy}>
+      {busy ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Log in'}
     </button>
 
     {#if mode === 'login'}
-      <p style="margin-top:0.8rem">
+      <div style="margin-top:0.5rem;text-align:center">
         <button type="button" class="link" onclick={forgot}>Forgot password?</button>
-      </p>
+      </div>
     {/if}
   </form>
 
-  <p class="muted" style="text-align:center">
+  <p class="muted" style="text-align:center;margin-top:1rem">
     {#if mode === 'signup'}
       Already have an account? <a href="#/login">Log in</a>
     {:else}

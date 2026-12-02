@@ -25,6 +25,7 @@ export function back(fallback = '/'): void {
 export interface Match {
   name: string;
   params: Record<string, string>;
+  query: Record<string, string>;
 }
 
 const ROUTES: Array<[string, string]> = [
@@ -42,7 +43,15 @@ const ROUTES: Array<[string, string]> = [
 ];
 
 export function match(p: string): Match {
-  const parts = p.split('/').filter(Boolean);
+  const [pathname, search = ''] = p.split('?');
+  const query: Record<string, string> = {};
+  if (search) {
+    const sp = new URLSearchParams(search);
+    sp.forEach((v, k) => {
+      query[k] = v;
+    });
+  }
+  const parts = pathname.split('/').filter(Boolean);
   for (const [name, pattern] of ROUTES) {
     const pp = pattern.split('/').filter(Boolean);
     if (pp.length !== parts.length) continue;
@@ -55,7 +64,7 @@ export function match(p: string): Match {
         break;
       }
     }
-    if (ok) return { name, params };
+    if (ok) return { name, params, query };
   }
-  return { name: 'home', params: {} };
+  return { name: 'home', params: {}, query };
 }

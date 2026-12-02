@@ -1,8 +1,9 @@
 <script lang="ts">
   import JobStatus from '../lib/JobStatus.svelte';
+  import StringHistory from '../lib/StringHistory.svelte';
   import { racquetNickname, racquetTitle, stringNames } from '../lib/catalog';
   import { deleteSession, deleteStringJob, limits, racquets, sessions, stringJobs, updateSession } from '../lib/db';
-  import { costPerHour, daysBetweenDates, endLabel, evaluate, fmtHours, jobLabel, toDateStr } from '../lib/restring';
+  import { evaluate, fmtHours, formatShortDate, formatTension, toDateStr } from '../lib/restring';
   import { back } from '../lib/router';
   import type { Session, StringJob } from '../lib/types';
 
@@ -17,7 +18,6 @@
   const names = $derived(active ? stringNames(active) : null);
   const lifetimeMinutes = $derived(jobs.reduce((sum, j) => sum + j.playedMinutes, 0));
 
-  const sessionsOf = (j: StringJob) => $sessions.filter((s) => s.stringJobId === j.id);
   const remarkOf = (s: Session) => s.remark || (s.kind === 'match' ? 'Match' : s.kind === 'practice' ? 'Practice' : '');
 
   const today = toDateStr(new Date());
@@ -44,155 +44,132 @@
     if (confirm(`Delete this ${fmtHours(s.minutes)} entry?`)) deleteSession(s);
   }
 
-  const usedDays = (j: StringJob) => (j.endedAt ? Math.max(0, daysBetweenDates(j.strungAt, j.endedAt)) : 0);
-  const pace = (j: StringJob) => {
-    const d = usedDays(j);
-    return d > 0 ? j.playedMinutes / 60 / (d / 7) : 0;
-  };
-
   function removeJob(j: StringJob) {
     if (confirm('Delete this string and its playtime entries? This cannot be undone.')) deleteStringJob(j);
   }
-
-  const tension = (j: StringJob) => {
-    if (!j.tensionMain && !j.tensionCross) return '–';
-    if (j.tensionMain === j.tensionCross) return `${j.tensionMain} ${j.unit}`;
-    return `${j.tensionMain ?? '–'} / ${j.tensionCross ?? '–'} ${j.unit}`;
-  };
 </script>
 
-<main class="page with-nav">
-  <header class="hero">
-    <div class="row">
-      <button class="link" onclick={() => back('/')} aria-label="Back">‹ Back</button>
-      <span class="grow"></span>
-      {#if racquet}<a class="btn" href="#/racquet/{id}/edit">Edit</a>{/if}
+<main class="page with-nav has-banner">
+  <header class="banner">
+    <div class="row between" style="margin-bottom:0.85rem">
+      <button type="button" class="banner-btn" onclick={() => back('/')} aria-label="Back">‹ Bag</button>
+      {#if racquet}
+        <a class="banner-btn" href="#/racquet/{id}/edit">Edit frame</a>
+      {/if}
     </div>
+
     {#if racquet}
-      <h1 style="margin-top:0.6rem">{racquetTitle(racquet)}</h1>
-      {#if racquetNickname(racquet)}<p class="muted">{racquetNickname(racquet)}</p>{/if}
+      <p class="eyebrow">{racquet.brand || 'Racquet Spec'}</p>
+      <h1>{racquet.brand && racquet.model ? racquet.model : racquetTitle(racquet)}</h1>
+      {#if racquetNickname(racquet)}
+        <p class="muted" style="margin-top:0.2rem">{racquetNickname(racquet)}</p>
+      {/if}
+      <div class="banner-strip">
+        <span class="banner-stat">
+          <span class="dot {ev ? ev.status : 'muted'}"></span>
+          <strong>{active ? 'Strung' : 'Unstrung'}</strong>
+        </span>
+        <span class="banner-stat"><strong>{fmtHours(lifetimeMinutes)}</strong> lifetime</span>
+        <span class="banner-stat"><strong>{jobs.length}</strong> string{jobs.length === 1 ? '' : 's'}</span>
+      </div>
     {/if}
   </header>
 
   {#if !racquet}
-    <p class="muted">Racquet not found.</p>
+    <div class="card">
+      <p class="muted">Racquet not found.</p>
+    </div>
   {:else}
     {#if active && ev && names}
       <section class="card">
         <JobStatus job={active} {ev} showTips />
         <div class="row" style="margin-top:1rem">
-          <a class="btn primary grow" href="#/racquet/{id}/playtime">+ Add playtime</a>
+          <a class="btn primary grow" href="#/racquet/{id}/playtime">+ Log play</a>
           <a class="btn grow" href="#/racquet/{id}/cut">Cut string</a>
         </div>
-        <a class="btn block" style="margin-top:0.6rem" href="#/racquet/{id}/string/{active.id}">Edit string</a>
+        <a class="btn subtle sm block" style="margin-top:0.55rem" href="#/racquet/{id}/string/{active.id}">
+          Edit string details
+        </a>
       </section>
 
-      <div class="tiles">
+      <div class="spec-grid">
         {#if active.setup === 'hybrid'}
-          <div class="tile"><div class="k">Mains</div><div class="v">{names.mains}</div></div>
-          <div class="tile"><div class="k">Crosses</div><div class="v">{names.crosses}</div></div>
+          <div class="spec-cell"><div class="spec-k">Mains</div><div class="spec-v">{names.mains}</div></div>
+          <div class="spec-cell"><div class="spec-k">Crosses</div><div class="spec-v">{names.crosses}</div></div>
         {:else}
-          <div class="tile" style="grid-column:1 / -1"><div class="k">String</div><div class="v">{names.mains}</div></div>
+          <div class="spec-cell full"><div class="spec-k">Active string</div><div class="spec-v">{names.mains}</div></div>
         {/if}
-        <div class="tile"><div class="k">Total played</div><div class="v">{fmtHours(active.playedMinutes)}</div></div>
-        <div class="tile"><div class="k">Pace</div><div class="v">{ev.weeklyHours.toFixed(1)} h / week</div></div>
-        <div class="tile"><div class="k">Tension (M / X)</div><div class="v">{tension(active)}</div></div>
-        <div class="tile"><div class="k">Gauge</div><div class="v">{active.gauge || '–'}</div></div>
-        <div class="tile"><div class="k">Strung</div><div class="v">{active.strungAt}</div></div>
-        <div class="tile"><div class="k">Cost</div><div class="v">{active.cost ?? '–'}</div></div>
+        <div class="spec-cell"><div class="spec-k">Tension (M / X)</div><div class="spec-v mono">{formatTension(active)}</div></div>
+        <div class="spec-cell"><div class="spec-k">Gauge</div><div class="spec-v mono">{active.gauge || '–'}</div></div>
+        <div class="spec-cell"><div class="spec-k">Total played</div><div class="spec-v mono">{fmtHours(active.playedMinutes)}</div></div>
+        <div class="spec-cell"><div class="spec-k">Weekly pace</div><div class="spec-v mono">{ev.weeklyHours.toFixed(1)} h / wk</div></div>
+        <div class="spec-cell"><div class="spec-k">Strung date</div><div class="spec-v mono">{formatShortDate(active.strungAt)}</div></div>
+        <div class="spec-cell"><div class="spec-k">Cost</div><div class="spec-v mono">{active.cost ?? '–'}</div></div>
       </div>
 
-      <h2>Playtime · {fmtHours(active.playedMinutes)} total</h2>
-      <section class="card list">
+      <div class="section-head">
+        <h2>Playtime log</h2>
+        <span class="section-meta">{activeSessions.length} session{activeSessions.length === 1 ? '' : 's'} · {fmtHours(active.playedMinutes)}</span>
+      </div>
+
+      <section class="log-list">
         {#each activeSessions as s (s.id)}
-          <div class="item">
+          <div class="log-item">
             {#if editing?.id === s.id}
               <form onsubmit={saveEdit}>
-                <label>Date<input type="date" bind:value={eDate} max={today} required /></label>
-                <label>Hours<input type="number" inputmode="decimal" min="0.25" step="0.25" bind:value={eHours} required /></label>
+                <div class="row">
+                  <label class="grow">Date<input type="date" bind:value={eDate} max={today} required /></label>
+                  <label class="grow">Hours<input type="number" inputmode="decimal" min="0.25" step="0.25" bind:value={eHours} required /></label>
+                </div>
                 <label>Remark<input bind:value={eRemark} maxlength="80" /></label>
                 <div class="row" style="margin-top:0.8rem">
-                  <button class="primary grow">Save</button>
-                  <button type="button" class="grow" onclick={() => (editing = null)}>Cancel</button>
+                  <button class="primary sm grow">Save</button>
+                  <button type="button" class="sm grow" onclick={() => (editing = null)}>Cancel</button>
                 </div>
               </form>
             {:else}
               <div class="row between">
                 <div class="grow">
-                  <strong>{fmtHours(s.minutes)}</strong>
-                  <span class="muted"> · {s.playedAt}</span>
-                  {#if remarkOf(s)}<div class="muted">{remarkOf(s)}</div>{/if}
+                  <span class="log-hrs">{fmtHours(s.minutes)}</span>
+                  <span class="log-date"> · {formatShortDate(s.playedAt)}</span>
+                  {#if remarkOf(s)}
+                    <div class="muted" style="font-size:0.84rem;margin-top:0.15rem">{remarkOf(s)}</div>
+                  {/if}
                 </div>
-                <div class="row">
-                  <button class="link" onclick={() => startEdit(s)}>Edit</button>
-                  <button class="link" style="color:var(--danger)" onclick={() => remove(s)}>Delete</button>
+                <div class="row" style="gap:0.2rem">
+                  <button type="button" class="link" onclick={() => startEdit(s)}>Edit</button>
+                  <button type="button" class="link" style="color:var(--danger)" onclick={() => remove(s)}>Del</button>
                 </div>
               </div>
             {/if}
           </div>
         {:else}
-          <p class="muted">No playtime added on this string yet.</p>
+          <div class="log-item">
+            <p class="muted">No playtime logged on this string yet.</p>
+          </div>
         {/each}
       </section>
     {:else}
       <section class="card">
-        <h3>Unstrung</h3>
-        <p class="muted">Add the string you put on this racquet to start tracking it.</p>
-        <a class="btn primary block" style="margin-top:1rem" href="#/racquet/{id}/string">Add string</a>
+        <p class="eyebrow-label">Frame status</p>
+        <h3 style="margin-top:0.2rem">Unstrung</h3>
+        <p class="muted" style="margin-top:0.3rem">
+          Install a new string setup below, or reuse any previous setup from your string history.
+        </p>
+        <a class="btn primary block" style="margin-top:1rem" href="#/racquet/{id}/string">Install string</a>
       </section>
     {/if}
 
     {#if history.length}
-      <h2>String history · {history.length} previous · {fmtHours(lifetimeMinutes)} lifetime</h2>
-      {#each history as j (j.id)}
-        {@const n = stringNames(j)}
-        {@const entries = sessionsOf(j)}
-        <details class="card hist">
-          <summary>
-            <div class="grow">
-              <strong>{jobLabel(j)}</strong>
-              <span class="badge {endLabel(j) === 'Broke' ? 'now' : 'soon'}">{endLabel(j)}</span>
-              <div class="muted">{j.strungAt} → {j.endedAt ?? '…'} · {fmtHours(j.playedMinutes)}</div>
-            </div>
-          </summary>
-
-          <div class="tiles" style="margin-top:0.8rem">
-            {#if j.setup === 'hybrid'}
-              <div class="tile"><div class="k">Mains</div><div class="v">{n.mains}</div></div>
-              <div class="tile"><div class="k">Crosses</div><div class="v">{n.crosses}</div></div>
-            {:else}
-              <div class="tile" style="grid-column:1 / -1"><div class="k">String</div><div class="v">{n.mains}</div></div>
-            {/if}
-            <div class="tile"><div class="k">Tension (M / X)</div><div class="v">{tension(j)}</div></div>
-            <div class="tile"><div class="k">Gauge</div><div class="v">{j.gauge || '–'}</div></div>
-            <div class="tile"><div class="k">Days in use</div><div class="v">{usedDays(j)}</div></div>
-            <div class="tile"><div class="k">Avg pace</div><div class="v">{pace(j).toFixed(1)} h / week</div></div>
-            {#if j.cost}
-              <div class="tile"><div class="k">Cost</div><div class="v">{j.cost}</div></div>
-              {#if costPerHour(j.cost, j.playedMinutes) !== null}
-                <div class="tile"><div class="k">Cost / hour</div><div class="v">{costPerHour(j.cost, j.playedMinutes)?.toFixed(2)}</div></div>
-              {/if}
-            {/if}
-          </div>
-
-          <div class="list">
-            {#each entries as s (s.id)}
-              <div class="item">
-                <strong>{fmtHours(s.minutes)}</strong>
-                <span class="muted"> · {s.playedAt}</span>
-                {#if remarkOf(s)}<div class="muted">{remarkOf(s)}</div>{/if}
-              </div>
-            {:else}
-              <p class="muted">No playtime was recorded on this string.</p>
-            {/each}
-          </div>
-
-          <a class="btn" style="margin-top:0.6rem" href="#/racquet/{id}/string/{j.id}">Edit string</a>
-          <button class="link" style="color:var(--danger);margin-top:0.6rem" onclick={() => removeJob(j)}>
-            Delete this string
-          </button>
-        </details>
-      {/each}
+      <StringHistory
+        racquetId={id}
+        jobs={history}
+        sessions={$sessions}
+        limits={$limits}
+        {lifetimeMinutes}
+        hasActive={Boolean(active)}
+        onDelete={removeJob}
+      />
     {/if}
   {/if}
 </main>

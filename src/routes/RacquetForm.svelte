@@ -49,11 +49,12 @@
 
 <main class="page">
   <div class="topbar">
-    <button class="link" onclick={() => back('/')}>‹ Back</button>
+    <button type="button" class="back-btn" onclick={() => back('/')}>‹ Back</button>
     <h1>{id ? 'Edit racquet' : 'Add racquet'}</h1>
   </div>
 
   <form class="card" onsubmit={save}>
+    <h2>Frame specification</h2>
     <label>
       Brand
       <select bind:value={brand} onchange={() => (model = '')} required>
@@ -70,12 +71,12 @@
     </label>
     <label>
       Nickname (optional)
-      <input bind:value={nickname} placeholder="e.g. Match racquet" maxlength="40" />
+      <input bind:value={nickname} placeholder="e.g. Match frame #1" maxlength="40" />
     </label>
-    <button class="primary block" style="margin-top:1.2rem">{id ? 'Save' : 'Next: add string'}</button>
+    <button class="primary block" style="margin-top:1.15rem">{id ? 'Save frame' : 'Next: install string'}</button>
   </form>
 
   {#if id}
-    <button class="danger block" onclick={remove}>Delete racquet</button>
+    <button type="button" class="danger block" onclick={remove}>Delete racquet</button>
   {/if}
 </main>

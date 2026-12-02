@@ -11,7 +11,7 @@
 
   const today = toDateStr(new Date());
   let playedAt = $state(today);
-  let hours = $state<number | null>(1);
+  let hours = $state<number | null>(1.5);
   let remark = $state('');
   const quick = [0.5, 1, 1.5, 2, 3];
 
@@ -25,46 +25,53 @@
       minutes: Math.round(hours * 60),
       remark: remark.trim(),
     });
-    say('Playtime added');
+    say('Playtime logged');
     go(`/racquet/${racquetId}`, true);
   }
 </script>
 
 <main class="page">
   <div class="topbar">
-    <button class="link" onclick={() => back(`/racquet/${racquetId}`)}>‹ Back</button>
-    <h1>Add playtime</h1>
+    <button type="button" class="back-btn" onclick={() => back(`/racquet/${racquetId}`)}>‹ Back</button>
+    <h1>Log playtime</h1>
   </div>
 
   {#if !racquet}
     <p class="muted">Racquet not found.</p>
   {:else if !job}
     <div class="card">
-      <p>{racquetTitle(racquet)} has no string yet. Add one before adding playtime.</p>
-      <a class="btn primary block" style="margin-top:1rem" href="#/racquet/{racquetId}/string">Add string</a>
+      <p>{racquetTitle(racquet)} has no active string yet. Install one before logging playtime.</p>
+      <a class="btn primary block" style="margin-top:1rem" href="#/racquet/{racquetId}/string">Install string</a>
     </div>
   {:else}
-    <p class="muted" style="margin-bottom:0.8rem">
-      {racquetTitle(racquet)} · total so far {fmtHours(job.playedMinutes)}
-    </p>
+    <div class="spec-grid">
+      <div class="spec-cell">
+        <div class="spec-k">Frame</div>
+        <div class="spec-v">{racquetTitle(racquet)}</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-k">Logged so far</div>
+        <div class="spec-v mono">{fmtHours(job.playedMinutes)}</div>
+      </div>
+    </div>
 
     <form class="card" onsubmit={save}>
-      <label>Date<input type="date" bind:value={playedAt} max={today} required /></label>
+      <label>Session date<input type="date" bind:value={playedAt} max={today} required /></label>
 
-      <div class="muted" style="font-weight:600;margin-top:0.85rem">Duration (hours)</div>
-      <div class="chips" style="margin:0.4rem 0">
+      <div class="eyebrow-label" style="margin-top:0.95rem">Duration (hours)</div>
+      <div class="chips" style="margin:0.45rem 0 0.55rem">
         {#each quick as q}
-          <button type="button" class="chip" class:on={hours === q} onclick={() => (hours = q)}>{q}</button>
+          <button type="button" class="chip" class:on={hours === q} onclick={() => (hours = q)}>{q} h</button>
         {/each}
       </div>
       <input type="number" inputmode="decimal" min="0.25" step="0.25" bind:value={hours} required />
 
       <label>
         Remark (optional)
-        <input bind:value={remark} placeholder="e.g. Sunday match, hard court" maxlength="80" />
+        <input bind:value={remark} placeholder="e.g. Singles match, hard court" maxlength="80" />
       </label>
 
-      <button class="primary block" style="margin-top:1.2rem">Add</button>
+      <button class="primary block" style="margin-top:1.15rem">Log session</button>
     </form>
   {/if}
 </main>

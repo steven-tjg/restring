@@ -25,6 +25,25 @@ export function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Timezone-safe compact date label: "2026-06-15" -> "15 Jun '26". */
+export function formatShortDate(dateStr: string): string {
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
+  const [y, m, d] = parts;
+  const mon = MONTHS[m - 1];
+  if (!mon) return dateStr;
+  return `${d} ${mon} '${String(y).slice(-2)}`;
+}
+
+/** Formatted tension string, e.g. "52 lb" or "52 / 50 lb". */
+export function formatTension(job: Pick<StringJob, 'tensionMain' | 'tensionCross' | 'unit'>): string {
+  if (!job.tensionMain && !job.tensionCross) return '–';
+  if (job.tensionMain === job.tensionCross) return `${job.tensionMain} ${job.unit}`;
+  return `${job.tensionMain ?? '–'} / ${job.tensionCross ?? '–'} ${job.unit}`;
+}
+
 function parseDate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
@@ -155,4 +174,87 @@ export function evaluate(
     restringOn,
     tips,
   };
+}
+
+export type ReasonTone = 'danger' | 'warn' | 'neutral';
+
+export interface HistoryJobSummary {
+  playedHours: number;
+  usedDays: number | null;
+  limit: Limit;
+  hoursPct: number;
+  daysPct: number | null;
+  paceWeekly: number | null;
+  costPerHr: number | null;
+  reasonLabel: string;
+  reasonTone: ReasonTone;
+}
+
+export function reasonTone(job: Pick<StringJob, 'status' | 'endReason'>): ReasonTone {
+  if (job.endReason === 'broke' || job.status === 'broken') return 'danger';
+  if (job.endReason === 'tension' || job.endReason === 'worn') return 'warn';
+  return 'neutral';
+}
+
+export function evaluateHistoryJob(job: StringJob, limits: Limits = DEFAULT_LIMITS): HistoryJobSummary {
+  const { limit } = jobLimit(job, limits);
+  const playedHours = Math.max(0, job.playedMinutes) / 60;
+  const usedDays = job.endedAt ? Math.max(0, daysBetweenDates(job.strungAt, job.endedAt)) : null;
+  const hoursPct = limit.hours > 0 ? playedHours / limit.hours : 0;
+  const daysPct = usedDays !== null && limit.days > 0 ? usedDays / limit.days : null;
+  const paceWeekly = usedDays && usedDays > 0 ? playedHours / (usedDays / 7) : null;
+  const costPerHr = costPerHour(job.cost, job.playedMinutes);
+  return {
+    playedHours,
+    usedDays,
+    limit,
+    hoursPct,
+    daysPct,
+    paceWeekly,
+    costPerHr,
+    reasonLabel: endLabel(job),
+    reasonTone: reasonTone(job),
+  };
+}
+
+export interface HistoryStats {
+  count: number;
+  totalMinutes: number;
+  avgHours: number | null;
+  avgDays: number | null;
+  totalCost: number | null;
+  avgCostPerHour: number | null;
+}
+
+/** Aggregate metrics across completed (past) string jobs for a racquet. */
+export function computeHistoryStats(pastJobs: StringJob[]): HistoryStats {
+  const count = pastJobs.length;
+  const totalMinutes = pastJobs.reduce((sum, j) => sum + Math.max(0, j.playedMinutes), 0);
+  if (count === 0) {
+    return {
+      count: 0,
+      totalMinutes: 0,
+      avgHours: null,
+      avgDays: null,
+      totalCost: null,
+      avgCostPerHour: null,
+    };
+  }
+
+  const avgHours = totalMinutes / 60 / count;
+
+  const daysList = pastJobs
+    .filter((j) => Boolean(j.endedAt))
+    .map((j) => Math.max(0, daysBetweenDates(j.strungAt, j.endedAt!)));
+  const avgDays = daysList.length > 0 ? daysList.reduce((a, b) => a + b, 0) / daysList.length : null;
+
+  const costJobs = pastJobs.filter((j) => j.cost !== null && j.cost > 0);
+  const totalCost = costJobs.length > 0 ? costJobs.reduce((sum, j) => sum + j.cost!, 0) : null;
+
+  const costAndPlay = costJobs.filter((j) => j.playedMinutes > 0);
+  const weightedHours = costAndPlay.reduce((sum, j) => sum + j.playedMinutes / 60, 0);
+  const weightedCost = costAndPlay.reduce((sum, j) => sum + j.cost!, 0);
+  const avgCostPerHour = weightedHours > 0 ? weightedCost / weightedHours : null;
+
+  return { count, totalMinutes, avgHours, avgDays, totalCost, avgCostPerHour };
 }

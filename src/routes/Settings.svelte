@@ -12,7 +12,7 @@
     e.preventDefault();
     if (!name.trim()) return;
     saveProfile({ name: name.trim() });
-    say('Name saved');
+    say('Profile updated');
   }
 
   function saveLimits(e: Event) {
@@ -27,13 +27,13 @@
       if (hours !== d.hours || days !== d.days) custom[t.value] = { hours, days };
     }
     saveProfile({ customLimits: custom });
-    say('Limits saved');
+    say('Restring limits saved');
   }
 
   function resetLimits() {
     draft = structuredClone(DEFAULT_LIMITS);
     saveProfile({ customLimits: {} });
-    say('Limits reset');
+    say('Limits reset to defaults');
   }
 
   async function logout() {
@@ -43,44 +43,62 @@
   }
 </script>
 
-<main class="page with-nav">
-  <div class="topbar">
+<main class="page with-nav has-banner">
+  <header class="banner">
+    <p class="eyebrow">Configuration</p>
     <h1>Settings</h1>
-  </div>
+    <div class="banner-strip">
+      <span class="banner-stat">{$profile?.email ?? ''}</span>
+    </div>
+  </header>
 
   <form class="card" onsubmit={saveName}>
-    <h2 style="margin-top:0">Profile</h2>
-    <p class="muted">{$profile?.email}</p>
-    <label>Name<input bind:value={name} required /></label>
-    <button class="primary block" style="margin-top:0.8rem">Save name</button>
+    <h2>Player profile</h2>
+    <label>Display name<input bind:value={name} required /></label>
+    <button class="primary block" style="margin-top:0.9rem">Save name</button>
   </form>
 
   <section class="card">
-    <h2 style="margin-top:0">Tension unit</h2>
-    <div class="chips">
+    <h2>Tension unit</h2>
+    <div class="segment" role="group" aria-label="Tension unit">
       {#each ['kg', 'lb'] as const as u (u)}
-        <button class="chip" class:on={$profile?.unit === u} onclick={() => setUnit(u as Unit)}>{u}</button>
+        <button type="button" class:on={$profile?.unit === u} onclick={() => setUnit(u as Unit)}>
+          {u === 'kg' ? 'Kilograms (kg)' : 'Pounds (lb)'}
+        </button>
       {/each}
     </div>
   </section>
 
   <form class="card" onsubmit={saveLimits}>
-    <h2 style="margin-top:0">Restring limits</h2>
-    <p class="muted">Restring is advised when either limit is reached. Hybrids use the lower limit of mains and crosses.</p>
+    <h2>Restring thresholds</h2>
+    <p class="muted" style="font-size:0.84rem;margin-bottom:0.65rem">
+      Restring is triggered when either limit is reached. Hybrids follow the stricter of mains and crosses.
+    </p>
+
     {#each STRING_TYPES as t (t.value)}
-      <div style="margin-top:0.9rem">
-        <strong>{t.label}</strong>
+      <div class="limit-row">
+        <div class="limit-name">
+          <span>{t.label}</span>
+          <span class="tag outline">{t.short}</span>
+        </div>
         <div class="row">
-          <label class="grow">Hours<input type="number" inputmode="decimal" min="1" step="any" bind:value={draft[t.value as StringType].hours} /></label>
-          <label class="grow">Days<input type="number" inputmode="numeric" min="1" step="1" bind:value={draft[t.value as StringType].days} /></label>
+          <label class="grow" style="margin-top:0.2rem">
+            Max hours
+            <input type="number" inputmode="decimal" min="1" step="any" bind:value={draft[t.value as StringType].hours} />
+          </label>
+          <label class="grow" style="margin-top:0.2rem">
+            Max days
+            <input type="number" inputmode="numeric" min="1" step="1" bind:value={draft[t.value as StringType].days} />
+          </label>
         </div>
       </div>
     {/each}
+
     <div class="row" style="margin-top:1rem">
       <button class="primary grow">Save limits</button>
-      <button type="button" class="grow" onclick={resetLimits}>Reset</button>
+      <button type="button" class="subtle grow" onclick={resetLimits}>Reset defaults</button>
     </div>
   </form>
 
-  <button class="danger block" onclick={logout}>Log out</button>
+  <button type="button" class="danger block" onclick={logout}>Log out</button>
 </main>

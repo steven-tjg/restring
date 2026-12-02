@@ -2,7 +2,7 @@
   import { authReady, user } from './lib/auth';
   import BottomNav from './lib/BottomNav.svelte';
   import { dataReady, startSync, stopSync, syncError, toast } from './lib/db';
-  import { go, match, path } from './lib/router';
+  import { go, match, path as hashPath } from './lib/router';
   import Auth from './routes/Auth.svelte';
   import Cut from './routes/Cut.svelte';
   import Home from './routes/Home.svelte';
@@ -12,7 +12,7 @@
   import Settings from './routes/Settings.svelte';
   import StringJobForm from './routes/StringJobForm.svelte';
 
-  const m = $derived(match($path));
+  const m = $derived(match($hashPath));
   const isAuthRoute = $derived(m.name === 'login' || m.name === 'signup');
   // Forms hide the nav so the save button is never covered.
   const showNav = $derived(['home', 'settings', 'racquet'].includes(m.name));
@@ -37,14 +37,21 @@
   });
 </script>
 
-{#if !$authReady}
-  <div class="splash">Restring…</div>
+{#if !$authReady || ($user && !$dataReady)}
+  <div class="splash">
+    <div class="splash-mark" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <ellipse cx="10" cy="9.5" rx="6" ry="7.2" />
+        <path d="M14.6 14.2L20.5 20.1" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M7.5 3.2v12.6M12.5 3.2v12.6M4.4 7.5h11.2M4.4 11.5h11.2" stroke-width="1.15" />
+      </svg>
+    </div>
+    <span>{!$authReady ? 'Restring' : 'Syncing bag…'}</span>
+  </div>
 {:else if !$user}
   {#if isAuthRoute}
     <Auth mode={m.name === 'signup' ? 'signup' : 'login'} />
   {/if}
-{:else if !$dataReady}
-  <div class="splash">Loading…</div>
 {:else}
   {#if $syncError}
     <div class="page" style="padding-bottom:0"><p class="error card">{$syncError}</p></div>
@@ -60,11 +67,11 @@
   {:else if m.name === 'racquetEdit'}
     <RacquetForm id={m.params.id} />
   {:else if m.name === 'stringNew'}
-    <StringJobForm racquetId={m.params.id} />
+    <StringJobForm racquetId={m.params.id} copyJobId={m.query.copy} />
   {:else if m.name === 'stringEdit'}
     <StringJobForm racquetId={m.params.id} jobId={m.params.jobId} />
   {:else if m.name === 'cut'}
-    <Cut racquetId={m.params.id} />
+    <Cut racquetId={m.params.id} nextCopy={m.query.nextCopy} />
   {:else if m.name === 'playtime'}
     <Playtime racquetId={m.params.id} />
   {/if}

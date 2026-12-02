@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIMITS } from './stringTypes';
 import {
+  computeHistoryStats,
   costPerHour,
   daysBetweenDates,
   endLabel,
   evaluate,
+  evaluateHistoryJob,
   fmtHours,
+  formatShortDate,
+  formatTension,
   jobLimit,
+  reasonTone,
   statusFor,
   toDateStr,
 } from './restring';
@@ -128,5 +133,81 @@ describe('evaluate', () => {
     expect(e.weeklyHours).toBeCloseTo(2, 5);
     // by hours: (15-4)/2*7 = 38.5d; by days: 45-14 = 31d -> 31
     expect(e.daysLeft).toBe(31);
+  });
+});
+
+describe('history analytics & formatting', () => {
+  it('formatShortDate formats YYYY-MM-DD safely', () => {
+    expect(formatShortDate('2026-06-15')).toBe("15 Jun '26");
+    expect(formatShortDate('2025-01-04')).toBe("4 Jan '25");
+  });
+
+  it('formatTension handles equal, split, and empty tensions', () => {
+    expect(formatTension({ tensionMain: 52, tensionCross: 52, unit: 'lb' })).toBe('52 lb');
+    expect(formatTension({ tensionMain: 52, tensionCross: 50, unit: 'lb' })).toBe('52 / 50 lb');
+    expect(formatTension({ tensionMain: null, tensionCross: null, unit: 'kg' })).toBe('–');
+  });
+
+  it('reasonTone maps end reasons to visual tones', () => {
+    expect(reasonTone({ status: 'cut', endReason: 'broke' })).toBe('danger');
+    expect(reasonTone({ status: 'broken' })).toBe('danger');
+    expect(reasonTone({ status: 'cut', endReason: 'tension' })).toBe('warn');
+    expect(reasonTone({ status: 'cut', endReason: 'worn' })).toBe('warn');
+    expect(reasonTone({ status: 'cut', endReason: 'change' })).toBe('neutral');
+  });
+
+  it('evaluateHistoryJob calculates wear ratios, pace, and cost per hour', () => {
+    const past = job({
+      status: 'cut',
+      strungAt: '2026-05-01',
+      endedAt: '2026-05-29',
+      endReason: 'tension',
+      playedMinutes: 720, // 12h of 15h poly limit = 0.8
+      cost: 24,
+    });
+    const summary = evaluateHistoryJob(past, DEFAULT_LIMITS);
+    expect(summary.playedHours).toBe(12);
+    expect(summary.usedDays).toBe(28);
+    expect(summary.hoursPct).toBeCloseTo(0.8, 5);
+    expect(summary.daysPct).toBeCloseTo(28 / 45, 5);
+    expect(summary.paceWeekly).toBeCloseTo(3, 5);
+    expect(summary.costPerHr).toBeCloseTo(2, 5);
+    expect(summary.reasonLabel).toBe('Lost tension');
+    expect(summary.reasonTone).toBe('warn');
+  });
+
+  it('computeHistoryStats aggregates past jobs cleanly', () => {
+    expect(computeHistoryStats([])).toEqual({
+      count: 0,
+      totalMinutes: 0,
+      avgHours: null,
+      avgDays: null,
+      totalCost: null,
+      avgCostPerHour: null,
+    });
+
+    const j1 = job({
+      id: 'a',
+      status: 'cut',
+      strungAt: '2026-01-01',
+      endedAt: '2026-01-31',
+      playedMinutes: 600, // 10h
+      cost: 20,
+    });
+    const j2 = job({
+      id: 'b',
+      status: 'cut',
+      strungAt: '2026-02-01',
+      endedAt: '2026-02-21',
+      playedMinutes: 1200, // 20h
+      cost: 40,
+    });
+    const stats = computeHistoryStats([j1, j2]);
+    expect(stats.count).toBe(2);
+    expect(stats.totalMinutes).toBe(1800);
+    expect(stats.avgHours).toBeCloseTo(15, 5);
+    expect(stats.avgDays).toBeCloseTo(25, 5);
+    expect(stats.totalCost).toBe(60);
+    expect(stats.avgCostPerHour).toBeCloseTo(2, 5);
   });
 });

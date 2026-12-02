@@ -1,16 +1,21 @@
 <script lang="ts">
-  import { racquetTitle, stringTypeOf } from '../lib/catalog';
+  import { racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
   import { addStringJob, limits, profile, racquets, stringJobs, updateStringJob } from '../lib/db';
-  import { toDateStr } from '../lib/restring';
+  import { formatTension, toDateStr } from '../lib/restring';
   import { back, go } from '../lib/router';
   import StringPicker from '../lib/StringPicker.svelte';
-  import type { Setup } from '../lib/types';
+  import type { Setup, StringJob } from '../lib/types';
 
-  let { racquetId, jobId = undefined }: { racquetId: string; jobId?: string } = $props();
+  let {
+    racquetId,
+    jobId = undefined,
+    copyJobId = undefined,
+  }: { racquetId: string; jobId?: string; copyJobId?: string } = $props();
 
   const racquet = $derived($racquets.find((r) => r.id === racquetId));
   const jobs = $derived($stringJobs.filter((j) => j.racquetId === racquetId));
   const editJob = $derived(jobId ? jobs.find((j) => j.id === jobId) : undefined);
+  const copyJob = $derived(!jobId && copyJobId ? jobs.find((j) => j.id === copyJobId) : undefined);
   const unit = $derived(editJob?.unit ?? $profile?.unit ?? 'lb');
   const activeJob = $derived(jobs.find((j) => j.id === racquet?.activeStringJobId && j.status === 'active'));
   // Editing never needs the "cut first" gate.
@@ -30,19 +35,38 @@
   let tensionCross = $state<number | null>(null);
   let strungAt = $state(toDateStr(new Date()));
   let cost = $state<number | null>(null);
+  let copiedBanner = $state<string | null>(null);
 
   const today = toDateStr(new Date());
 
+  function applyFromJob(source: StringJob) {
+    setup = source.setup;
+    mainsBrand = source.mainsBrand ?? '';
+    mainsModel = source.mainsModel ?? '';
+    crossesBrand = source.crossesBrand ?? '';
+    crossesModel = source.crossesModel ?? '';
+    gauge = source.gauge;
+    tensionMain = source.tensionMain;
+    tensionCross = source.tensionCross;
+  }
+
   function useLast() {
     if (!last) return;
-    setup = last.setup;
-    mainsBrand = last.mainsBrand ?? '';
-    mainsModel = last.mainsModel ?? '';
-    crossesBrand = last.crossesBrand ?? '';
-    crossesModel = last.crossesModel ?? '';
-    gauge = last.gauge;
-    tensionMain = last.tensionMain;
-    tensionCross = last.tensionCross;
+    applyFromJob(last);
+    const n = stringNames(last);
+    copiedBanner = `${n.mains}${last.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${formatTension(last)}`;
+  }
+
+  function clearPrefill() {
+    setup = 'full';
+    mainsBrand = '';
+    mainsModel = '';
+    crossesBrand = '';
+    crossesModel = '';
+    gauge = '';
+    tensionMain = null;
+    tensionCross = null;
+    copiedBanner = null;
   }
 
   // Edit mode: prefill once, when the job arrives (data may load after the page).
@@ -51,16 +75,20 @@
     const j = editJob;
     if (!j || filled) return;
     filled = true;
-    setup = j.setup;
-    mainsBrand = j.mainsBrand ?? '';
-    mainsModel = j.mainsModel ?? '';
-    crossesBrand = j.crossesBrand ?? '';
-    crossesModel = j.crossesModel ?? '';
-    gauge = j.gauge;
-    tensionMain = j.tensionMain;
-    tensionCross = j.tensionCross;
+    applyFromJob(j);
     strungAt = j.strungAt;
     cost = j.cost;
+  });
+
+  // Reuse setup mode: prefill once when coming from String History.
+  let copiedOnce = false;
+  $effect(() => {
+    const src = copyJob;
+    if (!src || copiedOnce || jobId) return;
+    copiedOnce = true;
+    applyFromJob(src);
+    const n = stringNames(src);
+    copiedBanner = `${n.mains}${src.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${formatTension(src)}`;
   });
 
   function save(e: Event) {
@@ -113,65 +141,86 @@
     });
     go(`/racquet/${racquetId}`, true);
   }
+
+  const cutHref = $derived(
+    copyJobId
+      ? `#/racquet/${racquetId}/cut?nextCopy=${encodeURIComponent(copyJobId)}`
+      : `#/racquet/${racquetId}/cut`,
+  );
 </script>
 
 <main class="page">
   <div class="topbar">
-    <button class="link" onclick={() => back(`/racquet/${racquetId}`)}>‹ Back</button>
-    <h1>{jobId ? 'Edit string' : 'New string'}</h1>
+    <button type="button" class="back-btn" onclick={() => back(`/racquet/${racquetId}`)}>‹ Back</button>
+    <h1>{jobId ? 'Edit string' : 'Install string'}</h1>
   </div>
+
   {#if racquet}
-    <p class="muted" style="margin-bottom:0.8rem">For {racquetTitle(racquet)}.</p>
+    <p class="eyebrow-label" style="margin-bottom:0.8rem">Frame · {racquetTitle(racquet)}</p>
   {/if}
 
   {#if active}
     <div class="card">
-      <p>This racquet already has a string. Cut it first, then add the new one.</p>
-      <a class="btn primary block" style="margin-top:1rem" href="#/racquet/{racquetId}/cut">Cut current string</a>
+      <h3>Active string installed</h3>
+      <p class="muted" style="margin-top:0.35rem">
+        Cut the current string first to archive it in history, then install the new setup.
+      </p>
+      <a class="btn primary block" style="margin-top:1rem" href={cutHref}>Cut current string</a>
     </div>
   {:else}
-  <form onsubmit={save}>
-    {#if last && !jobId}
-      <button type="button" class="block" style="margin-bottom:0.9rem" onclick={useLast}>
-        Same as last string
-      </button>
-    {/if}
-    <div class="segment" role="group" aria-label="String setup">
-      <button type="button" class:on={setup === 'full'} onclick={() => (setup = 'full')}>Full bed</button>
-      <button type="button" class:on={setup === 'hybrid'} onclick={() => (setup = 'hybrid')}>Hybrid</button>
-    </div>
+    <form onsubmit={save}>
+      {#if copiedBanner}
+        <div class="notice">
+          <div class="grow">
+            <div class="eyebrow-label">Setup prefilled</div>
+            <div style="font-weight:600;margin-top:0.1rem">{copiedBanner}</div>
+          </div>
+          <button type="button" class="link" onclick={clearPrefill}>Clear</button>
+        </div>
+      {:else if last && !jobId}
+        <button type="button" class="subtle block" style="margin-bottom:0.85rem" onclick={useLast}>
+          Same as last string
+        </button>
+      {/if}
 
-    <div class="card" style="margin-top:0.9rem">
-      <StringPicker
-        title={setup === 'hybrid' ? 'Mains' : 'String'}
-        bind:brand={mainsBrand}
-        bind:model={mainsModel}
-        limits={$limits}
-      />
-    </div>
+      <div class="segment" role="group" aria-label="String setup">
+        <button type="button" class:on={setup === 'full'} onclick={() => (setup = 'full')}>Full bed</button>
+        <button type="button" class:on={setup === 'hybrid'} onclick={() => (setup = 'hybrid')}>Hybrid</button>
+      </div>
 
-    {#if setup === 'hybrid'}
+      <div class="card" style="margin-top:0.85rem">
+        <StringPicker
+          title={setup === 'hybrid' ? 'Mains' : 'String'}
+          bind:brand={mainsBrand}
+          bind:model={mainsModel}
+          limits={$limits}
+        />
+      </div>
+
+      {#if setup === 'hybrid'}
+        <div class="card">
+          <StringPicker title="Crosses" bind:brand={crossesBrand} bind:model={crossesModel} limits={$limits} />
+        </div>
+      {/if}
+
       <div class="card">
-        <StringPicker title="Crosses" bind:brand={crossesBrand} bind:model={crossesModel} limits={$limits} />
+        <h2>Tension & Gauge ({unit})</h2>
+        <div class="row">
+          <label class="grow">Mains<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionMain} /></label>
+          <label class="grow">Crosses<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionCross} /></label>
+        </div>
+        <label>Gauge<input bind:value={gauge} placeholder="e.g. 1.25 mm or 16L" /></label>
       </div>
-    {/if}
 
-    <div class="card">
-      <h2>Tension ({unit})</h2>
-      <div class="row">
-        <label class="grow">Mains<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionMain} /></label>
-        <label class="grow">Crosses<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionCross} /></label>
+      <div class="card">
+        <h2>Stringing details</h2>
+        <div class="row">
+          <label class="grow">Date strung<input type="date" bind:value={strungAt} max={today} required /></label>
+          <label class="grow">Cost (optional)<input type="number" inputmode="decimal" min="0" step="any" bind:value={cost} /></label>
+        </div>
       </div>
-      <label>Gauge<input bind:value={gauge} placeholder="e.g. 1.25 mm or 16L" /></label>
-    </div>
 
-    <div class="card">
-      <h2>Details</h2>
-      <label>Date strung<input type="date" bind:value={strungAt} max={today} required /></label>
-      <label>Cost (optional)<input type="number" inputmode="decimal" min="0" step="any" bind:value={cost} /></label>
-    </div>
-
-    <button class="primary block">{jobId ? 'Save changes' : 'Save string'}</button>
-  </form>
+      <button class="primary block">{jobId ? 'Save changes' : 'Save string'}</button>
+    </form>
   {/if}
 </main>

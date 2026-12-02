@@ -31,5 +31,8 @@
   </select>
 </label>
 {#if type}
-  <span class="typechip">{typeInfo(type).label} · restring ~{limits[type].hours} h / {limits[type].days} d</span>
+  <span class="typechip">
+    <span class="dot optic"></span>
+    {typeInfo(type).label} · {limits[type].hours} h / {limits[type].days} d
+  </span>
 {/if}
