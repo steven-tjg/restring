@@ -156,7 +156,7 @@
   </div>
 
   {#if racquet}
-    <p class="eyebrow-label" style="margin-bottom:0.8rem">Frame · {racquetTitle(racquet)}</p>
+    <p class="eyebrow-label" style="margin-bottom:0.8rem">Racquet · {racquetTitle(racquet)}</p>
   {/if}
 
   {#if active}

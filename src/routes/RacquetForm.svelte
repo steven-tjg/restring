@@ -54,7 +54,7 @@
   </div>
 
   <form class="card" onsubmit={save}>
-    <h2>Frame specification</h2>
+    <h2>Racquet details</h2>
     <label>
       Brand
       <select bind:value={brand} onchange={() => (model = '')} required>
@@ -71,9 +71,9 @@
     </label>
     <label>
       Nickname (optional)
-      <input bind:value={nickname} placeholder="e.g. Match frame #1" maxlength="40" />
+      <input bind:value={nickname} placeholder="e.g. Match racquet" maxlength="40" />
     </label>
-    <button class="primary block" style="margin-top:1.15rem">{id ? 'Save frame' : 'Next: install string'}</button>
+    <button class="primary block" style="margin-top:1.15rem">{id ? 'Save racquet' : 'Next: install string'}</button>
   </form>
 
   {#if id}

@@ -46,7 +46,7 @@
   {:else}
     <div class="spec-grid">
       <div class="spec-cell">
-        <div class="spec-k">Frame</div>
+        <div class="spec-k">Racquet</div>
         <div class="spec-v">{racquetTitle(racquet)}</div>
       </div>
       <div class="spec-cell">

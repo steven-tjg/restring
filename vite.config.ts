@@ -17,8 +17,8 @@ export default defineConfig({
         scope: '/restring/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#111513',
-        theme_color: '#111513',
+        background_color: '#f6f7fa',
+        theme_color: '#1d4ed8',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

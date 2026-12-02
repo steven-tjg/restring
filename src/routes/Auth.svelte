@@ -47,19 +47,19 @@
 </script>
 
 <main class="page has-banner">
-  <header class="banner" style="padding-top:calc(var(--safe-top) + 1.8rem);padding-bottom:1.6rem">
+  <header class="banner" style="padding-top:calc(var(--safe-top) + 1.6rem);padding-bottom:1.4rem">
     <div class="row" style="gap:0.9rem">
       <img
         src="{import.meta.env.BASE_URL}icon.svg"
         width="56"
         height="56"
         alt=""
-        style="border-radius:12px;border:1px solid var(--carbon-line)"
+        style="border-radius:14px;border:1px solid var(--line)"
       />
       <div>
-        <p class="eyebrow">String Telemetry</p>
+        <p class="eyebrow">Tennis String Tracker</p>
         <h1>Restring</h1>
-        <p class="muted" style="font-size:0.86rem">Track hours, tension &amp; string life.</p>
+        <p class="muted" style="font-size:0.86rem">Know when your strings are done.</p>
       </div>
     </div>
   </header>

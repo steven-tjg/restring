@@ -45,7 +45,7 @@
         {r}
         fill="none"
         stroke-width={stroke}
-        stroke-linecap="butt"
+        stroke-linecap="round"
         stroke-dasharray={c}
         stroke-dashoffset={c * (1 - shown)}
       />

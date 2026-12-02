@@ -52,14 +52,14 @@
 <main class="page with-nav has-banner">
   <header class="banner">
     <div class="row between" style="margin-bottom:0.85rem">
-      <button type="button" class="banner-btn" onclick={() => back('/')} aria-label="Back">‹ Bag</button>
+      <button type="button" class="banner-btn" onclick={() => back('/')} aria-label="Back">‹ Home</button>
       {#if racquet}
-        <a class="banner-btn" href="#/racquet/{id}/edit">Edit frame</a>
+        <a class="banner-btn" href="#/racquet/{id}/edit">Edit</a>
       {/if}
     </div>
 
     {#if racquet}
-      <p class="eyebrow">{racquet.brand || 'Racquet Spec'}</p>
+      <p class="eyebrow">{racquet.brand || 'Racquet'}</p>
       <h1>{racquet.brand && racquet.model ? racquet.model : racquetTitle(racquet)}</h1>
       {#if racquetNickname(racquet)}
         <p class="muted" style="margin-top:0.2rem">{racquetNickname(racquet)}</p>
@@ -151,7 +151,7 @@
       </section>
     {:else}
       <section class="card">
-        <p class="eyebrow-label">Frame status</p>
+        <p class="eyebrow-label">Status</p>
         <h3 style="margin-top:0.2rem">Unstrung</h3>
         <p class="muted" style="margin-top:0.3rem">
           Install a new string setup below, or reuse any previous setup from your string history.

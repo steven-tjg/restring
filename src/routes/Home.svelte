@@ -30,8 +30,8 @@
   <header class="banner">
     <div class="row between start">
       <div class="grow">
-        <p class="eyebrow">Racquet Bag</p>
-        <h1>{first ? `${first}'s Locker` : 'Your Racquets'}</h1>
+        <p class="eyebrow">Home</p>
+        <h1>{first ? `Hi, ${first}` : 'My Racquets'}</h1>
       </div>
       <a class="banner-btn optic" href="#/racquet/new">+ Racquet</a>
     </div>
@@ -70,7 +70,7 @@
       <a class="bag-card-link" href="#/racquet/{r.id}">
         <div class="bag-card-top">
           <div class="grow">
-            <div class="bag-brand">{r.brand || 'Frame'}</div>
+            <div class="bag-brand">{r.brand || 'Racquet'}</div>
             <div class="bag-model">{r.brand && r.model ? r.model : racquetTitle(r)}</div>
             {#if racquetNickname(r)}
               <div class="bag-nick">{racquetNickname(r)}</div>

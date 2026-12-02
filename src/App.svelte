@@ -46,7 +46,7 @@
         <path d="M7.5 3.2v12.6M12.5 3.2v12.6M4.4 7.5h11.2M4.4 11.5h11.2" stroke-width="1.15" />
       </svg>
     </div>
-    <span>{!$authReady ? 'Restring' : 'Syncing bag…'}</span>
+    <span>{!$authReady ? 'Restring' : 'Loading…'}</span>
   </div>
 {:else if !$user}
   {#if isAuthRoute}

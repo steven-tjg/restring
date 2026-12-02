@@ -8,12 +8,11 @@
 
 <nav class="nav" aria-label="Main">
   <a href="#/" class:on={racquetsOn} aria-current={racquetsOn ? 'page' : undefined}>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <ellipse cx="10" cy="9.5" rx="6" ry="7.2" />
-      <path d="M14.6 14.2L20.5 20.1" stroke-width="2.2" />
-      <path d="M7.5 3.2v12.6M12.5 3.2v12.6M4.4 7.5h11.2M4.4 11.5h11.2" stroke-width="1.15" opacity="0.85" />
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 10.5L12 3l9 7.5" />
+      <path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" />
     </svg>
-    <span>Bag</span>
+    <span>Home</span>
   </a>
   <a href="#/settings" class:on={settingsOn} aria-current={settingsOn ? 'page' : undefined}>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
