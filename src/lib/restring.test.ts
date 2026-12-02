@@ -96,11 +96,11 @@ describe('statusFor', () => {
 
 describe('jobLimit', () => {
   it('full bed uses its own limit', () => {
-    expect(jobLimit(job({ mainsType: 'natural' }), DEFAULT_LIMITS).limit.hours).toBe(35);
+    expect(jobLimit(job({ mainsType: 'natural' }), DEFAULT_LIMITS).limit.hours).toBe(40);
   });
   it('hybrid poly/gut uses poly', () => {
     const r = jobLimit(job({ setup: 'hybrid', mainsType: 'poly', crossesType: 'natural' }), DEFAULT_LIMITS);
-    expect(r.limit).toEqual({ hours: 15, days: 45 });
+    expect(r.limit).toEqual({ hours: 20, days: 60 });
     expect(r.governing).toBe('poly');
   });
   it('hybrid gut/poly also uses poly', () => {
@@ -113,16 +113,16 @@ describe('evaluate', () => {
   it('fresh string is good', () => {
     expect(evaluate(job(), [], DEFAULT_LIMITS, NOW).status).toBe('good');
   });
-  it('12h poly is soon (80%)', () => {
-    const e = evaluate(job({ playedMinutes: 720 }), [], DEFAULT_LIMITS, NOW);
+  it('16h poly is soon (80%)', () => {
+    const e = evaluate(job({ playedMinutes: 960 }), [], DEFAULT_LIMITS, NOW);
     expect(e.status).toBe('soon');
     expect(e.reason).toBe('hours');
   });
-  it('15h poly is now', () => {
-    expect(evaluate(job({ playedMinutes: 900 }), [], DEFAULT_LIMITS, NOW).status).toBe('now');
+  it('20h poly is now', () => {
+    expect(evaluate(job({ playedMinutes: 1200 }), [], DEFAULT_LIMITS, NOW).status).toBe('now');
   });
-  it('50 days old with no play is now by days', () => {
-    const e = evaluate(job({ strungAt: ago(50) }), [], DEFAULT_LIMITS, NOW);
+  it('65 days old with no play is now by days', () => {
+    const e = evaluate(job({ strungAt: ago(65) }), [], DEFAULT_LIMITS, NOW);
     expect(e.status).toBe('now');
     expect(e.reason).toBe('days');
   });
@@ -131,8 +131,8 @@ describe('evaluate', () => {
     const sessions = [session(10, 120), session(3, 120)];
     const e = evaluate(job({ strungAt: ago(14), playedMinutes: 240 }), sessions, DEFAULT_LIMITS, NOW);
     expect(e.weeklyHours).toBeCloseTo(2, 5);
-    // by hours: (15-4)/2*7 = 38.5d; by days: 45-14 = 31d -> 31
-    expect(e.daysLeft).toBe(31);
+    // by hours: (20-4)/2*7 = 56d; by days: 60-14 = 46d -> 46
+    expect(e.daysLeft).toBe(46);
   });
 });
 
@@ -162,15 +162,15 @@ describe('history analytics & formatting', () => {
       strungAt: '2026-05-01',
       endedAt: '2026-05-29',
       endReason: 'tension',
-      playedMinutes: 720, // 12h of 15h poly limit = 0.8
-      cost: 24,
+      playedMinutes: 960, // 16h of 20h poly limit = 0.8
+      cost: 32,
     });
     const summary = evaluateHistoryJob(past, DEFAULT_LIMITS);
-    expect(summary.playedHours).toBe(12);
+    expect(summary.playedHours).toBe(16);
     expect(summary.usedDays).toBe(28);
     expect(summary.hoursPct).toBeCloseTo(0.8, 5);
-    expect(summary.daysPct).toBeCloseTo(28 / 45, 5);
-    expect(summary.paceWeekly).toBeCloseTo(3, 5);
+    expect(summary.daysPct).toBeCloseTo(28 / 60, 5);
+    expect(summary.paceWeekly).toBeCloseTo(4, 5);
     expect(summary.costPerHr).toBeCloseTo(2, 5);
     expect(summary.reasonLabel).toBe('Lost tension');
     expect(summary.reasonTone).toBe('warn');

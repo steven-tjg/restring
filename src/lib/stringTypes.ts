@@ -35,10 +35,10 @@ export const STRING_TYPES: StringTypeInfo[] = [
 ];
 
 export const DEFAULT_LIMITS: Limits = {
-  poly: { hours: 15, days: 45 },
-  syngut: { hours: 25, days: 90 },
-  multi: { hours: 25, days: 90 },
-  natural: { hours: 35, days: 120 },
+  poly: { hours: 20, days: 60 },
+  syngut: { hours: 30, days: 120 },
+  multi: { hours: 30, days: 120 },
+  natural: { hours: 40, days: 180 },
 };
 
 export function typeInfo(t: StringType): StringTypeInfo {

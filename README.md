@@ -14,10 +14,10 @@ Stack: Svelte 5 + Vite + vite-plugin-pwa, Firebase Auth (email/password) + Fires
 ## Restring limits (defaults)
 | Type | Hours | Days |
 |---|---|---|
-| Polyester | 15 | 45 |
-| Synthetic gut | 25 | 90 |
-| Multifilament | 25 | 90 |
-| Natural gut | 35 | 120 |
+| Polyester | 20 | 60 |
+| Synthetic gut | 30 | 120 |
+| Multifilament | 30 | 120 |
+| Natural gut | 40 | 180 |
 
 Restring is advised when either limit is reached. Hybrid uses the lower limit of mains and crosses.
 
