@@ -1,5 +1,10 @@
 import { initializeApp } from 'firebase/app';
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserPopupRedirectResolver,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
 
 const app = initializeApp({
@@ -15,6 +20,7 @@ const app = initializeApp({
 // (or cleared storage / manual logout) shows the login screen.
 export const auth = initializeAuth(app, {
   persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  popupRedirectResolver: browserPopupRedirectResolver,
 });
 
 // Offline-first: reads come from the IndexedDB cache, writes queue until signal returns.

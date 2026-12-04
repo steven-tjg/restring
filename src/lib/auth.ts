@@ -1,8 +1,11 @@
 import {
+  GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
   type User,
@@ -37,6 +40,26 @@ export async function logIn(email: string, password: string): Promise<void> {
   await signInWithEmailAndPassword(auth, email, password);
 }
 
+export async function logInWithGoogle(): Promise<void> {
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const cred = await signInWithPopup(auth, provider);
+  if (getAdditionalUserInfo(cred)?.isNewUser) {
+    // Do not block on this write: it queues offline and syncs later.
+    setDoc(
+      doc(db, 'users', cred.user.uid),
+      {
+        name: cred.user.displayName ?? '',
+        email: cred.user.email ?? '',
+        unit: 'lb',
+        createdAt: Date.now(),
+      },
+      { merge: true },
+    ).catch(() => {});
+  }
+  user.set(cred.user);
+}
+
 export async function logOut(): Promise<void> {
   await signOut(auth);
 }
@@ -62,9 +85,16 @@ export function friendlyError(e: unknown): string {
       return 'Too many attempts. Wait a moment and try again.';
     case 'auth/network-request-failed':
       return 'No connection. Check your signal and try again.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Sign-in was cancelled.';
+    case 'auth/popup-blocked':
+      return 'Pop-up was blocked by your browser. Allow pop-ups and try again.';
+    case 'auth/account-exists-with-different-credential':
+      return 'An account already exists with this email using a different sign-in method.';
     case 'auth/operation-not-allowed':
     case 'auth/configuration-not-found':
-      return 'Email/password sign-in is not enabled in Firebase yet (Authentication > Sign-in method).';
+      return 'This sign-in method is not enabled in Firebase yet (Authentication > Sign-in method).';
     case 'auth/unauthorized-domain':
       return 'This domain is not authorized in Firebase (Authentication > Settings > Authorized domains).';
     default:
