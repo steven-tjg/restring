@@ -67,7 +67,7 @@ Durations are stored as whole minutes but always entered and shown in **hours** 
 - **Never write `undefined` to Firestore**; it rejects it. Use `null` for empty values.
 - **Icons** are generated from `public/icon.svg` with `npm run icons` (config in `pwa-assets.config.ts`). Do not edit the PNGs by hand.
 - Do not name a Svelte import `path` in a file that draws SVG `<path>`; it triggers a warning.
-- **Config.** The Firebase web config is in the committed `.env` (`VITE_FIREBASE_*`). It is public by design. Data access is enforced by `firestore.rules`, so never loosen those rules.
+- **Config.** The Firebase web config (`VITE_FIREBASE_*`) is injected from GitHub Actions secrets in `.github/workflows/deploy.yml` and read from `.env.local` locally (see `.env.example`). Data access is enforced by `firestore.rules`, so never loosen those rules.
 - Do not rename or move `base: '/restring/'` in `vite.config.ts` without also updating the manifest `start_url` and `scope`.
 
 ## Deploy

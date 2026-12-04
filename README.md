@@ -27,7 +27,7 @@ Restring is advised when either limit is reached. Hybrid uses the lower limit of
    - Build > Firestore Database > create (production mode, nearest region).
    - Firestore > Rules > paste [firestore.rules](firestore.rules) > Publish.
    - Authentication > Settings > Authorized domains > add `steven-tjg.github.io`.
-2. **Config**: the Firebase web config lives in the committed `.env` file (hobby project, no secrets needed). Edit it if you change Firebase project.
+2. **Config**: copy `.env.example` to `.env.local` and fill in your Firebase web config (`VITE_FIREBASE_*`). For GitHub Pages deployment, add the same 6 variables as repository secrets under **Settings > Secrets and variables > Actions**.
    ```
    npm install
    npm run dev
