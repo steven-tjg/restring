@@ -295,6 +295,7 @@ const STRING_BASE: Record<string, StringModel[]> = {
       'Razor Code',
       'Razor Code Carbon',
       'Razor Soft',
+      'Razor Spin',
       'Black Code',
       'Black Code 4S',
       'Pro Red Code',
