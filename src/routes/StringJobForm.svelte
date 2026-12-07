@@ -1,5 +1,6 @@
 <script lang="ts">
   import { racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
+  import { pendingSetupPrefill, publicStringNames } from '../lib/community';
   import { addStringJob, limits, profile, racquets, say, stringJobs, updateStringJob } from '../lib/db';
   import {
     CUT_REASONS,
@@ -10,13 +11,14 @@
   } from '../lib/restring';
   import { back, go } from '../lib/router';
   import StringPicker from '../lib/StringPicker.svelte';
-  import type { CutReason, Setup, StringJob } from '../lib/types';
+  import type { CutReason, PublicStringSetup, Setup, StringJob } from '../lib/types';
 
   let {
     racquetId,
     jobId = undefined,
     copyJobId = undefined,
-  }: { racquetId: string; jobId?: string; copyJobId?: string } = $props();
+    prefill = undefined,
+  }: { racquetId: string; jobId?: string; copyJobId?: string; prefill?: string } = $props();
 
   const racquet = $derived($racquets.find((r) => r.id === racquetId));
   const jobs = $derived($stringJobs.filter((j) => j.racquetId === racquetId));
@@ -74,14 +76,28 @@
   const dropStep = $derived(unit === 'kg' ? 1 : 2);
   const altTensionHint = $derived(formatAltTension(tensionMain, tensionCross, unit));
 
-  function applyFromJob(source: StringJob, convertUnit: boolean): boolean {
+  type SetupSource = Pick<
+    StringJob,
+    | 'setup'
+    | 'mainsBrand'
+    | 'mainsModel'
+    | 'crossesBrand'
+    | 'crossesModel'
+    | 'gauge'
+    | 'tensionMain'
+    | 'tensionCross'
+    | 'unit'
+    | 'notes'
+  >;
+
+  function applyFromJob(source: SetupSource, convertUnit: boolean, includeNotes = true): boolean {
     setup = source.setup;
     mainsBrand = source.mainsBrand ?? '';
     mainsModel = source.mainsModel ?? '';
     crossesBrand = source.crossesBrand ?? '';
     crossesModel = source.crossesModel ?? '';
     gauge = source.gauge;
-    notes = source.notes ?? '';
+    notes = includeNotes ? (source.notes ?? '') : '';
 
     const converted = convertUnit && source.unit !== unit;
     tensionMain =
@@ -101,12 +117,21 @@
   }
 
   function applyCopySource(source: StringJob, prefix?: string) {
-    const converted = applyFromJob(source, true);
+    const converted = applyFromJob(source, true, true);
     const n = stringNames(source);
     const tensionText = formatTension({ tensionMain, tensionCross, unit });
     const title = `${n.mains}${source.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${tensionText}`;
     const suffix = converted ? ` (converted from ${source.unit})` : '';
     copiedBanner = `${prefix ? `${prefix}: ` : ''}${title}${suffix}`;
+  }
+
+  function applyPlayerPrefill(playerName: string, source: PublicStringSetup) {
+    const converted = applyFromJob(source, true, false);
+    const n = publicStringNames(source);
+    const tensionText = formatTension({ tensionMain, tensionCross, unit });
+    const title = `${n.mains}${source.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${tensionText}`;
+    const suffix = converted ? ` (converted from ${source.unit})` : '';
+    copiedBanner = `From ${playerName}: ${title}${suffix}`;
   }
 
   function useLast() {
@@ -177,6 +202,16 @@
     applyCopySource(src);
   });
 
+  // Players tab "Try this setup" mode: prefill once the racquet is unstrung, then clear hand-off.
+  let playerPrefilledOnce = false;
+  $effect(() => {
+    const src = prefill === 'player' ? $pendingSetupPrefill : null;
+    if (!src || playerPrefilledOnce || jobId || active) return;
+    playerPrefilledOnce = true;
+    applyPlayerPrefill(src.playerName, src.setup);
+    pendingSetupPrefill.set(null);
+  });
+
   function save(e: Event) {
     e.preventDefault();
     const full = setup === 'full';
@@ -241,7 +276,9 @@
   const cutHref = $derived(
     copyJobId
       ? `#/racquet/${racquetId}/cut?nextCopy=${encodeURIComponent(copyJobId)}`
-      : `#/racquet/${racquetId}/cut`,
+      : prefill
+        ? `#/racquet/${racquetId}/cut?nextPrefill=${encodeURIComponent(prefill)}`
+        : `#/racquet/${racquetId}/cut`,
   );
 </script>
 

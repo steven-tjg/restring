@@ -1,8 +1,12 @@
 import {
   collection,
+  deleteDoc,
   doc,
   increment,
+  limit,
   onSnapshot,
+  orderBy,
+  query,
   setDoc,
   updateDoc,
   writeBatch,
@@ -10,10 +14,24 @@ import {
 } from 'firebase/firestore';
 import { derived, get, readable, writable } from 'svelte/store';
 import { user } from './auth';
+import {
+  buildPublicProfile,
+  publicProfileSignature,
+  toPublicProfilePayload,
+} from './community';
 import { db } from './firebase';
 import { mergeLimits, toDateStr } from './restring';
 import { applyTheme } from './theme';
-import type { CutReason, Profile, Racquet, Session, StringJob, Theme, Unit } from './types';
+import type {
+  CutReason,
+  Profile,
+  PublicPlayerProfile,
+  Racquet,
+  Session,
+  StringJob,
+  Theme,
+  Unit,
+} from './types';
 
 export const racquets = writable<Racquet[]>([]);
 export const stringJobs = writable<StringJob[]>([]);
@@ -25,6 +43,11 @@ export const limits = derived(profile, ($p) => mergeLimits($p?.customLimits));
 
 /** Persistent message when Firestore listeners fail (not created, rules missing). */
 export const syncError = writable('');
+
+/** Community Players tab stores (hydrated lazily while Players tab is open). */
+export const publicPlayers = writable<PublicPlayerProfile[]>([]);
+export const playersReady = writable(false);
+export const playersError = writable('');
 
 export const online = readable(typeof navigator === 'undefined' ? true : navigator.onLine, (set) => {
   if (typeof window === 'undefined') return;
@@ -95,15 +118,104 @@ function uid(): string {
 const col = (name: string) => collection(db, 'users', uid(), name);
 
 let unsubs: Array<() => void> = [];
+let playersUnsub: (() => void) | null = null;
+let pendingPublicSync = false;
+let lastPublishedSig: string | null = null;
+let publicSyncTimer: ReturnType<typeof setTimeout> | undefined;
+
+function clearPublicSyncTimer(): void {
+  clearTimeout(publicSyncTimer);
+  publicSyncTimer = undefined;
+}
+
+function publishPublicProfileNow(): void {
+  const u = get(user);
+  const p = get(profile);
+  if (!u || !p?.shareSetup) return;
+  const built = buildPublicProfile(u.uid, p, get(racquets), get(stringJobs));
+  const sig = publicProfileSignature(built);
+  if (sig === lastPublishedSig) return;
+  lastPublishedSig = sig;
+  setDoc(doc(db, 'publicProfiles', u.uid), toPublicProfilePayload(built)).catch(fail);
+}
+
+/** Coalesces multi-collection batch snapshots into a single publicProfiles write. */
+function schedulePublicSync(): void {
+  if (!pendingPublicSync || !get(dataReady)) return;
+  const p = get(profile);
+  if (!p?.shareSetup) {
+    pendingPublicSync = false;
+    return;
+  }
+  clearPublicSyncTimer();
+  publicSyncTimer = setTimeout(() => {
+    publicSyncTimer = undefined;
+    pendingPublicSync = false;
+    publishPublicProfileNow();
+  }, 150);
+}
+
+function markPublicDirty(): void {
+  if (get(profile)?.shareSetup) {
+    pendingPublicSync = true;
+    schedulePublicSync();
+  }
+}
+
+export function stopPlayersSync(): void {
+  playersUnsub?.();
+  playersUnsub = null;
+}
+
+export function startPlayersSync(): void {
+  if (playersUnsub) return;
+  playersError.set('');
+  const q = query(collection(db, 'publicProfiles'), orderBy('updatedAt', 'desc'), limit(100));
+  playersUnsub = onSnapshot(
+    q,
+    (snap) => {
+      publicPlayers.set(
+        snap.docs.map((d) => {
+          const data = d.data() as Partial<PublicPlayerProfile>;
+          return {
+            id: d.id,
+            displayName: data.displayName ?? 'Player',
+            playStyle: data.playStyle ?? '',
+            racquets: Array.isArray(data.racquets) ? data.racquets : [],
+            updatedAt: data.updatedAt ?? 0,
+          };
+        }),
+      );
+      playersReady.set(true);
+    },
+    (e: unknown) => {
+      const code = (e as { code?: string })?.code ?? 'unknown';
+      console.error('Firestore publicProfiles:', e);
+      playersError.set(
+        code === 'permission-denied'
+          ? 'Player setups are blocked by database rules. Publish the updated firestore.rules in the Firebase console.'
+          : `Cannot load player setups (${code}). Check your connection.`,
+      );
+      playersReady.set(true);
+    },
+  );
+}
 
 export function stopSync(): void {
   unsubs.forEach((u) => u());
   unsubs = [];
+  stopPlayersSync();
+  clearPublicSyncTimer();
+  pendingPublicSync = false;
+  lastPublishedSig = null;
   racquets.set([]);
   stringJobs.set([]);
   sessions.set([]);
   profile.set(null);
   dataReady.set(false);
+  publicPlayers.set([]);
+  playersReady.set(false);
+  playersError.set('');
 }
 
 export function startSync(userId: string, fallbackName: string, email: string): void {
@@ -138,9 +250,12 @@ export function startSync(userId: string, fallbackName: string, email: string): 
           unit: d?.unit ?? 'lb',
           theme: d?.theme,
           customLimits: d?.customLimits,
+          shareSetup: Boolean(d?.shareSetup),
+          playStyle: d?.playStyle ?? '',
           createdAt: d?.createdAt ?? 0,
         });
         mark('profile');
+        schedulePublicSync();
       },
       onError('profile'),
     ),
@@ -150,6 +265,7 @@ export function startSync(userId: string, fallbackName: string, email: string): 
     name: string,
     store: { set: (v: T[]) => void },
     sort: (a: T, b: T) => number,
+    affectsPublic = false,
   ) =>
     unsubs.push(
       onSnapshot(
@@ -157,13 +273,19 @@ export function startSync(userId: string, fallbackName: string, email: string): 
         (snap) => {
           store.set(snap.docs.map((d) => ({ ...(d.data() as object), id: d.id }) as T).sort(sort));
           mark(name);
+          if (affectsPublic) schedulePublicSync();
         },
         onError(name),
       ),
     );
 
-  watch<Racquet>('racquets', racquets, (a, b) => a.createdAt - b.createdAt);
-  watch<StringJob>('stringJobs', stringJobs, (a, b) => b.strungAt.localeCompare(a.strungAt) || b.createdAt - a.createdAt);
+  watch<Racquet>('racquets', racquets, (a, b) => a.createdAt - b.createdAt, true);
+  watch<StringJob>(
+    'stringJobs',
+    stringJobs,
+    (a, b) => b.strungAt.localeCompare(a.strungAt) || b.createdAt - a.createdAt,
+    true,
+  );
   watch<Session>('sessions', sessions, (a, b) => b.playedAt.localeCompare(a.playedAt) || b.createdAt - a.createdAt);
 }
 
@@ -178,6 +300,22 @@ export function saveProfile(patch: Partial<Profile>): void {
   // Show the change at once; the listener restores the stored value if the write is rejected.
   profile.update((p) => (p ? { ...p, ...patch } : p));
   setDoc(doc(db, 'users', uid()), data, { merge: true }).catch(fail);
+  if ('name' in patch || 'playStyle' in patch) markPublicDirty();
+}
+
+export function setShareSetup(enabled: boolean): void {
+  const userId = uid();
+  clearPublicSyncTimer();
+  pendingPublicSync = false;
+  profile.update((p) => (p ? { ...p, shareSetup: enabled } : p));
+  setDoc(doc(db, 'users', userId), { shareSetup: enabled }, { merge: true }).catch(fail);
+  if (enabled) {
+    lastPublishedSig = null;
+    publishPublicProfileNow();
+  } else {
+    lastPublishedSig = null;
+    deleteDoc(doc(db, 'publicProfiles', userId)).catch(fail);
+  }
 }
 
 export function setUnit(unit: Unit): void {
@@ -209,11 +347,13 @@ function commitDeletes(
 export function addRacquet(data: Pick<Racquet, 'name' | 'brand' | 'model'>): string {
   const ref = doc(col('racquets'));
   setDoc(ref, { ...data, activeStringJobId: null, createdAt: Date.now() }).catch(fail);
+  markPublicDirty();
   return ref.id;
 }
 
 export function updateRacquet(id: string, data: Pick<Racquet, 'name' | 'brand' | 'model'>): void {
   updateDoc(doc(col('racquets'), id), data).catch(fail);
+  markPublicDirty();
 }
 
 export function deleteRacquet(id: string): void {
@@ -221,6 +361,7 @@ export function deleteRacquet(id: string): void {
   for (const j of get(stringJobs)) if (j.racquetId === id) refs.push(doc(col('stringJobs'), j.id));
   for (const s of get(sessions)) if (s.racquetId === id) refs.push(doc(col('sessions'), s.id));
   commitDeletes(refs);
+  markPublicDirty();
 }
 
 export type NewStringJob = Omit<StringJob, 'id' | 'playedMinutes' | 'status' | 'endedAt' | 'createdAt'>;
@@ -238,6 +379,7 @@ export function addStringJob(data: NewStringJob): string {
   batch.set(ref, { ...data, playedMinutes: 0, status: 'active', endedAt: null, createdAt: Date.now() });
   batch.update(doc(col('racquets'), data.racquetId), { activeStringJobId: ref.id });
   batch.commit().catch(fail);
+  markPublicDirty();
   return ref.id;
 }
 
@@ -258,6 +400,7 @@ export function updateStringJob(id: string, data: StringJobEdit): void {
     if (v !== undefined) payload[k] = v;
   }
   updateDoc(doc(col('stringJobs'), id), payload).catch(fail);
+  markPublicDirty();
 }
 
 /** Ends the active string. The racquet is then unstrung until a new string is added. */
@@ -266,6 +409,7 @@ export function cutStringJob(job: StringJob, endedAt: string, reason: CutReason)
   batch.update(doc(col('stringJobs'), job.id), { status: 'cut', endedAt, endReason: reason });
   batch.update(doc(col('racquets'), job.racquetId), { activeStringJobId: null });
   batch.commit().catch(fail);
+  markPublicDirty();
 }
 
 export function logSession(
@@ -317,4 +461,5 @@ export function deleteStringJob(job: StringJob): void {
       ? (batch) => batch.update(doc(col('racquets'), job.racquetId), { activeStringJobId: null })
       : undefined,
   );
+  if (job.status === 'active') markPublicDirty();
 }

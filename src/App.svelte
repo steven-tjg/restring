@@ -7,6 +7,7 @@
   import Auth from './routes/Auth.svelte';
   import Cut from './routes/Cut.svelte';
   import Home from './routes/Home.svelte';
+  import Players from './routes/Players.svelte';
   import Playtime from './routes/Playtime.svelte';
   import RacquetDetail from './routes/RacquetDetail.svelte';
   import RacquetForm from './routes/RacquetForm.svelte';
@@ -16,7 +17,7 @@
   const m = $derived(match($hashPath));
   const isAuthRoute = $derived(m.name === 'login' || m.name === 'signup');
   // Forms hide the nav so the save button is never covered.
-  const showNav = $derived(['home', 'settings', 'racquet'].includes(m.name));
+  const showNav = $derived(['home', 'players', 'settings', 'racquet'].includes(m.name));
 
   initTheme();
 
@@ -84,6 +85,8 @@
   {/if}
   {#if m.name === 'home'}
     <Home />
+  {:else if m.name === 'players'}
+    <Players />
   {:else if m.name === 'settings'}
     <Settings />
   {:else if m.name === 'racquetNew'}
@@ -93,11 +96,11 @@
   {:else if m.name === 'racquetEdit'}
     <RacquetForm id={m.params.id} />
   {:else if m.name === 'stringNew'}
-    <StringJobForm racquetId={m.params.id} copyJobId={m.query.copy} />
+    <StringJobForm racquetId={m.params.id} copyJobId={m.query.copy} prefill={m.query.prefill} />
   {:else if m.name === 'stringEdit'}
     <StringJobForm racquetId={m.params.id} jobId={m.params.jobId} />
   {:else if m.name === 'cut'}
-    <Cut racquetId={m.params.id} nextCopy={m.query.nextCopy} />
+    <Cut racquetId={m.params.id} nextCopy={m.query.nextCopy} nextPrefill={m.query.nextPrefill} />
   {:else if m.name === 'playtime'}
     <Playtime racquetId={m.params.id} />
   {/if}

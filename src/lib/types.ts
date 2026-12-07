@@ -19,7 +19,43 @@ export interface Profile {
   unit: Unit;
   theme?: Theme;
   customLimits?: Partial<Limits>;
+  shareSetup?: boolean;
+  playStyle?: string;
   createdAt: number;
+}
+
+export interface PublicStringSetup {
+  setup: Setup;
+  mainsType: StringType;
+  crossesType: StringType;
+  mainsBrand: string;
+  mainsModel: string;
+  crossesBrand: string;
+  crossesModel: string;
+  mainsName: string;
+  crossesName: string;
+  gauge: string;
+  tensionMain: number | null;
+  tensionCross: number | null;
+  unit: Unit;
+  strungAt: string;
+  notes: string;
+}
+
+export interface PublicRacquetSetup {
+  id: string;
+  name: string;
+  brand: string;
+  model: string;
+  string: PublicStringSetup | null;
+}
+
+export interface PublicPlayerProfile {
+  id: string;
+  displayName: string;
+  playStyle: string;
+  racquets: PublicRacquetSetup[];
+  updatedAt: number;
 }
 
 export interface Racquet {

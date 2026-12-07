@@ -7,6 +7,7 @@
     saveProfile,
     say,
     sessions,
+    setShareSetup,
     setTheme,
     setUnit,
     stringJobs,
@@ -24,26 +25,37 @@
   import type { Limits, StringType, Theme, Unit } from '../lib/types';
 
   let name = $state($profile?.name ?? '');
-  let nameDirty = $state(false);
+  let playStyle = $state($profile?.playStyle ?? '');
+  let profileDirty = $state(false);
   let draft = $state<Limits>(structuredClone($limits));
   let limitsDirty = $state(false);
 
   const activeTheme = $derived<Theme>($profile?.theme ?? getStoredTheme());
+  const isSharing = $derived(Boolean($profile?.shareSetup));
 
   $effect(() => {
-    if (!nameDirty && $profile) name = $profile.name;
+    if (!profileDirty && $profile) {
+      name = $profile.name;
+      playStyle = $profile.playStyle ?? '';
+    }
   });
 
   $effect(() => {
     if (!limitsDirty) draft = structuredClone($limits);
   });
 
-  function saveName(e: Event) {
+  function savePlayerProfile(e: Event) {
     e.preventDefault();
     if (!name.trim()) return;
-    saveProfile({ name: name.trim() });
-    nameDirty = false;
+    saveProfile({ name: name.trim(), playStyle: playStyle.trim() });
+    profileDirty = false;
     say('Profile updated');
+  }
+
+  function changeSharing(enabled: boolean) {
+    if (isSharing === enabled) return;
+    setShareSetup(enabled);
+    say(enabled ? 'Setup shared on the Players tab' : 'Setup removed from the Players tab');
   }
 
   function changeUnit(u: Unit) {
@@ -116,14 +128,47 @@
     </div>
   </header>
 
-  <form class="card" onsubmit={saveName}>
+  <form class="card" onsubmit={savePlayerProfile}>
     <h2>Player profile</h2>
     <label>
       Display name
-      <input bind:value={name} oninput={() => (nameDirty = true)} required />
+      <input bind:value={name} oninput={() => (profileDirty = true)} required />
     </label>
-    <button class="primary block" style="margin-top:0.9rem">Save name</button>
+    <label>
+      Play style (optional)
+      <input
+        bind:value={playStyle}
+        oninput={() => (profileDirty = true)}
+        placeholder="e.g. All-court · 4.0 NTRP"
+        maxlength="80"
+      />
+    </label>
+    <button class="primary block" style="margin-top:0.9rem">Save profile</button>
   </form>
+
+  <section class="card">
+    <h2>Community sharing</h2>
+    <p class="muted" style="font-size:0.84rem;margin-bottom:0.75rem">
+      Let other signed-in players view your display name, play style, racquets, active strings, tension, gauge, and string notes on the Players tab. Your email, playtime, string history, and costs are never shared.
+    </p>
+    <div class="segment" role="group" aria-label="Share setup on Players tab">
+      <button type="button" class:on={!isSharing} onclick={() => changeSharing(false)}>
+        Private
+      </button>
+      <button type="button" class:on={isSharing} onclick={() => changeSharing(true)}>
+        Shared
+      </button>
+    </div>
+    {#if isSharing}
+      <div class="share-status">
+        <span class="dot good"></span>
+        <span class="grow">
+          Visible on Players · {$racquets.length} {$racquets.length === 1 ? 'racquet' : 'racquets'} synced
+        </span>
+        <a href="#/players" style="font-weight:700;white-space:nowrap">View →</a>
+      </div>
+    {/if}
+  </section>
 
   <section class="card">
     <h2>Appearance</h2>

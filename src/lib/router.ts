@@ -30,6 +30,7 @@ export interface Match {
 
 const ROUTES: Array<[string, string]> = [
   ['home', '/'],
+  ['players', '/players'],
   ['login', '/login'],
   ['signup', '/signup'],
   ['settings', '/settings'],

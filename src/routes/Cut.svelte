@@ -5,7 +5,13 @@
   import { back, go } from '../lib/router';
   import type { CutReason } from '../lib/types';
 
-  let { racquetId, nextCopy = undefined }: { racquetId: string; nextCopy?: string } = $props();
+  let {
+    racquetId,
+    nextCopy = undefined,
+    nextPrefill = undefined,
+  }: { racquetId: string; nextCopy?: string; nextPrefill?: string } = $props();
+
+  const hasNextSetup = $derived(Boolean(nextCopy || nextPrefill));
 
   const racquet = $derived($racquets.find((r) => r.id === racquetId));
   const job = $derived($stringJobs.find((j) => j.id === racquet?.activeStringJobId && j.status === 'active'));
@@ -24,6 +30,9 @@
     if (nextCopy) {
       say('String cut. Next setup prefilled.');
       go(`/racquet/${racquetId}/string?copy=${encodeURIComponent(nextCopy)}`, true);
+    } else if (nextPrefill) {
+      say('String cut. Next setup prefilled.');
+      go(`/racquet/${racquetId}/string?prefill=${encodeURIComponent(nextPrefill)}`, true);
     } else {
       say('String archived to history.');
       go(`/racquet/${racquetId}`, true);
@@ -74,14 +83,14 @@
       </div>
 
       <p class="muted" style="margin-top:0.95rem;font-size:0.84rem">
-        {#if nextCopy}
+        {#if hasNextSetup}
           Archives this string to history and opens the new string form with your chosen setup prefilled.
         {:else}
           Moves this string to history with its playtime and dates. The racquet becomes unstrung until you install a new string.
         {/if}
       </p>
       <button class="primary block" style="margin-top:1rem" disabled={!reason}>
-        {nextCopy ? 'Cut & continue to setup' : 'Cut string'}
+        {hasNextSetup ? 'Cut & continue to setup' : 'Cut string'}
       </button>
     </form>
   {/if}
