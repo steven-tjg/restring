@@ -2,8 +2,19 @@
   import JobStatus from '../lib/JobStatus.svelte';
   import StringHistory from '../lib/StringHistory.svelte';
   import { racquetNickname, racquetTitle, stringNames } from '../lib/catalog';
-  import { deleteSession, deleteStringJob, limits, racquets, sessions, stringJobs, updateSession } from '../lib/db';
-  import { evaluate, fmtHours, formatShortDate, formatTension, toDateStr } from '../lib/restring';
+  import {
+    clock,
+    deleteSession,
+    deleteStringJob,
+    limits,
+    racquets,
+    restoreSession,
+    say,
+    sessions,
+    stringJobs,
+    updateSession,
+  } from '../lib/db';
+  import { costPerHour, evaluate, fmtHours, formatShortDate, formatTension, toDateStr } from '../lib/restring';
   import { back } from '../lib/router';
   import type { Session, StringJob } from '../lib/types';
 
@@ -13,18 +24,23 @@
   const jobs = $derived($stringJobs.filter((j) => j.racquetId === id));
   const active = $derived(jobs.find((j) => j.id === racquet?.activeStringJobId && j.status === 'active'));
   const history = $derived(jobs.filter((j) => j.id !== active?.id));
-  const ev = $derived(active ? evaluate(active, $sessions, $limits) : null);
+  const ev = $derived(active ? evaluate(active, $sessions, $limits, $clock) : null);
   const activeSessions = $derived($sessions.filter((s) => s.stringJobId === active?.id));
   const names = $derived(active ? stringNames(active) : null);
+  const activeCostPerHr = $derived(active ? costPerHour(active.cost, active.playedMinutes) : null);
   const lifetimeMinutes = $derived(jobs.reduce((sum, j) => sum + j.playedMinutes, 0));
 
   const remarkOf = (s: Session) => s.remark || (s.kind === 'match' ? 'Match' : s.kind === 'practice' ? 'Practice' : '');
 
-  const today = toDateStr(new Date());
+  const today = $derived(toDateStr($clock));
   let editing = $state<Session | null>(null);
   let eDate = $state('');
   let eHours = $state<number | null>(null);
   let eRemark = $state('');
+
+  const editMinDate = $derived(
+    editing && active && editing.playedAt >= active.strungAt ? active.strungAt : undefined,
+  );
 
   function startEdit(s: Session) {
     editing = s;
@@ -38,14 +54,26 @@
     if (!editing || !eHours || eHours <= 0) return;
     updateSession(editing, { playedAt: eDate, minutes: Math.round(eHours * 60), remark: eRemark.trim() });
     editing = null;
+    say('Session updated');
   }
 
   function remove(s: Session) {
-    if (confirm(`Delete this ${fmtHours(s.minutes)} entry?`)) deleteSession(s);
+    if (editing?.id === s.id) editing = null;
+    deleteSession(s);
+    say(`Deleted ${fmtHours(s.minutes)} session`, {
+      label: 'Undo',
+      run: () => {
+        restoreSession(s);
+        say('Session restored');
+      },
+    });
   }
 
   function removeJob(j: StringJob) {
-    if (confirm('Delete this string and its playtime entries? This cannot be undone.')) deleteStringJob(j);
+    if (confirm('Delete this string and its playtime entries? This cannot be undone.')) {
+      deleteStringJob(j);
+      say('String deleted');
+    }
   }
 </script>
 
@@ -104,7 +132,22 @@
         <div class="spec-cell"><div class="spec-k">Total played</div><div class="spec-v mono">{fmtHours(active.playedMinutes)}</div></div>
         <div class="spec-cell"><div class="spec-k">Weekly pace</div><div class="spec-v mono">{ev.weeklyHours.toFixed(1)} h / wk</div></div>
         <div class="spec-cell"><div class="spec-k">Strung date</div><div class="spec-v mono">{formatShortDate(active.strungAt)}</div></div>
-        <div class="spec-cell"><div class="spec-k">Cost</div><div class="spec-v mono">{active.cost ?? '–'}</div></div>
+        <div class="spec-cell">
+          <div class="spec-k">Cost</div>
+          <div class="spec-v mono">
+            {#if active.cost !== null}
+              {active.cost}{#if activeCostPerHr !== null}<span class="muted" style="font-size:0.76rem"> ({activeCostPerHr.toFixed(2)}/h)</span>{/if}
+            {:else}
+              –
+            {/if}
+          </div>
+        </div>
+        {#if active.notes}
+          <div class="spec-cell full">
+            <div class="spec-k">Notes</div>
+            <div class="spec-v" style="font-weight:500">{active.notes}</div>
+          </div>
+        {/if}
       </div>
 
       <div class="section-head">
@@ -118,7 +161,7 @@
             {#if editing?.id === s.id}
               <form onsubmit={saveEdit}>
                 <div class="row">
-                  <label class="grow">Date<input type="date" bind:value={eDate} max={today} required /></label>
+                  <label class="grow">Date<input type="date" bind:value={eDate} min={editMinDate} max={today} required /></label>
                   <label class="grow">Hours<input type="number" inputmode="decimal" min="0.25" step="0.25" bind:value={eHours} required /></label>
                 </div>
                 <label>Remark<input bind:value={eRemark} maxlength="80" /></label>

@@ -1,3 +1,4 @@
+import { STRING_TYPES } from './stringTypes';
 import type { StringJob, StringType } from './types';
 
 /** Popular racquets by brand. Edit freely: values are stored as plain text. */
@@ -403,9 +404,28 @@ export const STRING_CATALOG: Record<string, StringModel[]> = Object.fromEntries(
 );
 
 export const racquetBrands = (): string[] => Object.keys(RACQUET_CATALOG);
-export const racquetModels = (brand: string): string[] => RACQUET_CATALOG[brand] ?? [];
+export const racquetModels = (brand: string): string[] =>
+  [...(RACQUET_CATALOG[brand] ?? [])].sort((a, b) => a.localeCompare(b));
 export const stringBrands = (): string[] => Object.keys(STRING_CATALOG);
 export const stringModels = (brand: string): StringModel[] => STRING_CATALOG[brand] ?? [];
+
+export interface StringModelGroup {
+  type: StringType;
+  label: string;
+  models: StringModel[];
+}
+
+/** String models for a brand grouped by string type, sorted alphabetically inside each group. */
+export function stringModelsByType(brand: string): StringModelGroup[] {
+  const list = stringModels(brand);
+  if (list.length === 0) return [];
+  const out: StringModelGroup[] = [];
+  for (const t of STRING_TYPES) {
+    const models = list.filter((m) => m.type === t.value).sort((a, b) => a.model.localeCompare(b.model));
+    if (models.length > 0) out.push({ type: t.value, label: t.label, models });
+  }
+  return out;
+}
 
 export function stringTypeOf(brand: string, model: string): StringType | null {
   return stringModels(brand).find((m) => m.model === model)?.type ?? null;

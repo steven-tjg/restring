@@ -1,8 +1,9 @@
 <script lang="ts">
   import { authReady, user } from './lib/auth';
   import BottomNav from './lib/BottomNav.svelte';
-  import { dataReady, startSync, stopSync, syncError, toast } from './lib/db';
+  import { dataReady, dismissToast, online, profile, startSync, stopSync, syncError, toast } from './lib/db';
   import { go, match, path as hashPath } from './lib/router';
+  import { applyTheme, initTheme } from './lib/theme';
   import Auth from './routes/Auth.svelte';
   import Cut from './routes/Cut.svelte';
   import Home from './routes/Home.svelte';
@@ -16,6 +17,25 @@
   const isAuthRoute = $derived(m.name === 'login' || m.name === 'signup');
   // Forms hide the nav so the save button is never covered.
   const showNav = $derived(['home', 'settings', 'racquet'].includes(m.name));
+
+  initTheme();
+
+  $effect(() => {
+    const t = $profile?.theme;
+    if (t) applyTheme(t);
+  });
+
+  // Reset scroll position when navigating between hash routes.
+  $effect(() => {
+    $hashPath;
+    window.scrollTo(0, 0);
+  });
+
+  function runToastAction() {
+    const action = $toast?.action;
+    dismissToast();
+    action?.run();
+  }
 
   let syncedUid: string | null = null;
   $effect(() => {
@@ -53,6 +73,12 @@
     <Auth mode={m.name === 'signup' ? 'signup' : 'login'} />
   {/if}
 {:else}
+  {#if !$online}
+    <div class="offline-bar" role="status">
+      <span class="dot soon"></span>
+      <span>Offline · changes are saved on this device</span>
+    </div>
+  {/if}
   {#if $syncError}
     <div class="page" style="padding-bottom:0"><p class="error card">{$syncError}</p></div>
   {/if}
@@ -79,5 +105,10 @@
 {/if}
 
 {#if $toast}
-  <div class="toast" role="status">{$toast}</div>
+  <div class="toast" role="status" aria-live="polite">
+    <span>{$toast.text}</span>
+    {#if $toast.action}
+      <button type="button" class="toast-action" onclick={runToastAction}>{$toast.action.label}</button>
+    {/if}
+  </div>
 {/if}

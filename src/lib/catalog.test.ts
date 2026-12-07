@@ -5,6 +5,7 @@ import {
   racquetModels,
   racquetNickname,
   racquetTitle,
+  stringModelsByType,
   stringTypeOf,
   withCurrent,
 } from './catalog';
@@ -34,9 +35,21 @@ describe('catalog', () => {
     expect(stringTypeOf('Nope', 'ALU Power')).toBeNull();
   });
 
-  it('racquetModels is empty for unknown brand', () => {
+  it('racquetModels is empty for unknown brand and sorted alphabetically', () => {
     expect(racquetModels('Nope')).toEqual([]);
-    expect(racquetModels('Wilson')).toContain('Clash 100');
+    const wilson = racquetModels('Wilson');
+    expect(wilson).toContain('Clash 100');
+    expect(wilson).toEqual([...wilson].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it('stringModelsByType groups models by type and sorts within each group', () => {
+    expect(stringModelsByType('Nope')).toEqual([]);
+    const groups = stringModelsByType('Babolat');
+    expect(groups.map((g) => g.type)).toEqual(['poly', 'syngut', 'multi', 'natural']);
+    for (const g of groups) {
+      const names = g.models.map((m) => m.model);
+      expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    }
   });
 
   it('withCurrent keeps a saved value that is not in the catalog', () => {

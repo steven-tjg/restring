@@ -1,5 +1,5 @@
 import { DEFAULT_LIMITS, typeInfo, typeShort } from './stringTypes';
-import type { CutReason, Limit, Limits, Session, StringJob, StringType } from './types';
+import type { CutReason, Limit, Limits, Session, StringJob, StringType, Unit } from './types';
 
 export type Status = 'good' | 'soon' | 'now';
 
@@ -44,14 +44,49 @@ export function formatTension(job: Pick<StringJob, 'tensionMain' | 'tensionCross
   return `${job.tensionMain ?? '–'} / ${job.tensionCross ?? '–'} ${job.unit}`;
 }
 
+const LB_PER_KG = 2.2046226218;
+
+/** Convert tension between lb and kg, rounded to the nearest 0.5. */
+export function convertTension(value: number, from: Unit, to: Unit): number {
+  if (from === to) return value;
+  const raw = from === 'lb' ? value / LB_PER_KG : value * LB_PER_KG;
+  return Math.round(raw * 2) / 2;
+}
+
+/** Live secondary-unit tension hint, e.g. "≈ 23.5 kg" or "≈ 52 / 50 lb". */
+export function formatAltTension(main: number | null, cross: number | null, unit: Unit): string | null {
+  if (!main && !cross) return null;
+  const other: Unit = unit === 'lb' ? 'kg' : 'lb';
+  const m = main && main > 0 ? convertTension(main, unit, other) : null;
+  const c = cross && cross > 0 ? convertTension(cross, unit, other) : null;
+  if (!m && !c) return null;
+  if (m === c) return `≈ ${m} ${other}`;
+  return `≈ ${m ?? '–'} / ${c ?? '–'} ${other}`;
+}
+
 function parseDate(s: string): Date {
   const [y, m, d] = s.split('-').map(Number);
   return new Date(y, m - 1, d);
 }
 
+/** Shift a YYYY-MM-DD date string by deltaDays in local time. */
+export function shiftDateStr(dateStr: string, deltaDays: number): string {
+  const d = parseDate(dateStr);
+  return toDateStr(new Date(d.getFullYear(), d.getMonth(), d.getDate() + deltaDays));
+}
+
 export function daysBetween(dateStr: string, now: Date): number {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((today.getTime() - parseDate(dateStr).getTime()) / 86_400_000);
+}
+
+/** Friendly relative date label ("Today", "Yesterday", "3d ago", or compact date). */
+export function formatRelativeDay(dateStr: string, now: Date = new Date()): string {
+  const diff = daysBetween(dateStr, now);
+  if (diff === 0) return 'Today';
+  if (diff === 1) return 'Yesterday';
+  if (diff > 1 && diff <= 14) return `${diff}d ago`;
+  return formatShortDate(dateStr);
 }
 
 /** Durations are always shown in hours: 750 -> "12.5 h", 45 -> "0.75 h", 120 -> "2 h". */
@@ -99,7 +134,10 @@ export function jobLimit(job: StringJob, limits: Limits): { limit: Limit; govern
   const mains = limits[job.mainsType];
   if (job.setup === 'full') return { limit: mains, governing: job.mainsType };
   const crosses = limits[job.crossesType];
-  const governing = crosses.hours < mains.hours ? job.crossesType : job.mainsType;
+  const governing =
+    crosses.hours < mains.hours || (crosses.hours === mains.hours && crosses.days < mains.days)
+      ? job.crossesType
+      : job.mainsType;
   return {
     limit: { hours: Math.min(mains.hours, crosses.hours), days: Math.min(mains.days, crosses.days) },
     governing,
@@ -257,4 +295,24 @@ export function computeHistoryStats(pastJobs: StringJob[]): HistoryStats {
   const avgCostPerHour = weightedHours > 0 ? weightedCost / weightedHours : null;
 
   return { count, totalMinutes, avgHours, avgDays, totalCost, avgCostPerHour };
+}
+
+const STATUS_RANK: Record<Status, number> = { now: 0, soon: 1, good: 2 };
+
+/** Sort comparator putting due/soon racquets first, highest wear first, and unstrung last. */
+export function compareByUrgency(a: Evaluation | null, b: Evaluation | null): number {
+  if (!a && !b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  const rankDiff = STATUS_RANK[a.status] - STATUS_RANK[b.status];
+  if (rankDiff !== 0) return rankDiff;
+  return b.pct - a.pct;
+}
+
+/** Total minutes played across all racquets within the last 7 days (inclusive of today). */
+export function weeklyMinutesAll(sessions: Session[], now: Date = new Date()): number {
+  return sessions.reduce((sum, s) => {
+    const age = daysBetween(s.playedAt, now);
+    return age >= 0 && age < 7 ? sum + Math.max(0, s.minutes) : sum;
+  }, 0);
 }

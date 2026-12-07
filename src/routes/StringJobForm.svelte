@@ -1,10 +1,16 @@
 <script lang="ts">
   import { racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
-  import { addStringJob, limits, profile, racquets, stringJobs, updateStringJob } from '../lib/db';
-  import { formatTension, toDateStr } from '../lib/restring';
+  import { addStringJob, limits, profile, racquets, say, stringJobs, updateStringJob } from '../lib/db';
+  import {
+    CUT_REASONS,
+    convertTension,
+    formatAltTension,
+    formatTension,
+    toDateStr,
+  } from '../lib/restring';
   import { back, go } from '../lib/router';
   import StringPicker from '../lib/StringPicker.svelte';
-  import type { Setup, StringJob } from '../lib/types';
+  import type { CutReason, Setup, StringJob } from '../lib/types';
 
   let {
     racquetId,
@@ -15,15 +21,37 @@
   const racquet = $derived($racquets.find((r) => r.id === racquetId));
   const jobs = $derived($stringJobs.filter((j) => j.racquetId === racquetId));
   const editJob = $derived(jobId ? jobs.find((j) => j.id === jobId) : undefined);
-  const copyJob = $derived(!jobId && copyJobId ? jobs.find((j) => j.id === copyJobId) : undefined);
+  const copyJob = $derived(!jobId && copyJobId ? $stringJobs.find((j) => j.id === copyJobId) : undefined);
   const unit = $derived(editJob?.unit ?? $profile?.unit ?? 'lb');
   const activeJob = $derived(jobs.find((j) => j.id === racquet?.activeStringJobId && j.status === 'active'));
   // Editing never needs the "cut first" gate.
   const active = $derived(jobId ? undefined : activeJob);
-  // Most recent finished string: offered as a one-tap starting point for the next one.
+  const isPastEdit = $derived(Boolean(jobId && editJob && editJob.status !== 'active'));
+  // Most recent finished string on this racquet: offered as a one-tap starting point.
   const last = $derived(
     jobs.filter((j) => j.id !== active?.id).sort((a, b) => b.createdAt - a.createdAt)[0],
   );
+
+  // Latest string setup from other racquets in the bag for quick multi-racquet copying.
+  const otherBagSetups = $derived.by(() => {
+    if (jobId) return [] as Array<{ racquetName: string; job: StringJob; label: string }>;
+    const out: Array<{ racquetName: string; job: StringJob; label: string }> = [];
+    for (const r of $racquets) {
+      if (r.id === racquetId) continue;
+      const rJobs = $stringJobs.filter((j) => j.racquetId === r.id);
+      if (!rJobs.length) continue;
+      const picked =
+        rJobs.find((j) => j.id === r.activeStringJobId && j.status === 'active') ??
+        [...rJobs].sort((a, b) => b.createdAt - a.createdAt)[0];
+      if (!picked) continue;
+      const n = stringNames(picked);
+      const str = picked.setup === 'hybrid' ? `${n.mains} / ${n.crosses}` : n.mains;
+      out.push({ racquetName: racquetTitle(r), job: picked, label: `${racquetTitle(r)} — ${str}` });
+    }
+    return out;
+  });
+
+  const GAUGES = ['1.20 mm', '1.25 mm', '1.30 mm', '16', '16L', '17'];
 
   let setup = $state<Setup>('full');
   let mainsBrand = $state('');
@@ -33,28 +61,65 @@
   let gauge = $state('');
   let tensionMain = $state<number | null>(null);
   let tensionCross = $state<number | null>(null);
+  let crossTouched = $state(false);
   let strungAt = $state(toDateStr(new Date()));
   let cost = $state<number | null>(null);
+  let notes = $state('');
+  let endedAt = $state('');
+  let endReason = $state<CutReason | null>(null);
   let copiedBanner = $state<string | null>(null);
+  let otherPickId = $state('');
 
   const today = toDateStr(new Date());
+  const dropStep = $derived(unit === 'kg' ? 1 : 2);
+  const altTensionHint = $derived(formatAltTension(tensionMain, tensionCross, unit));
 
-  function applyFromJob(source: StringJob) {
+  function applyFromJob(source: StringJob, convertUnit: boolean): boolean {
     setup = source.setup;
     mainsBrand = source.mainsBrand ?? '';
     mainsModel = source.mainsModel ?? '';
     crossesBrand = source.crossesBrand ?? '';
     crossesModel = source.crossesModel ?? '';
     gauge = source.gauge;
-    tensionMain = source.tensionMain;
-    tensionCross = source.tensionCross;
+    notes = source.notes ?? '';
+
+    const converted = convertUnit && source.unit !== unit;
+    tensionMain =
+      source.tensionMain !== null
+        ? converted
+          ? convertTension(source.tensionMain, source.unit, unit)
+          : source.tensionMain
+        : null;
+    tensionCross =
+      source.tensionCross !== null
+        ? converted
+          ? convertTension(source.tensionCross, source.unit, unit)
+          : source.tensionCross
+        : null;
+    crossTouched = tensionMain !== tensionCross;
+    return converted;
+  }
+
+  function applyCopySource(source: StringJob, prefix?: string) {
+    const converted = applyFromJob(source, true);
+    const n = stringNames(source);
+    const tensionText = formatTension({ tensionMain, tensionCross, unit });
+    const title = `${n.mains}${source.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${tensionText}`;
+    const suffix = converted ? ` (converted from ${source.unit})` : '';
+    copiedBanner = `${prefix ? `${prefix}: ` : ''}${title}${suffix}`;
   }
 
   function useLast() {
     if (!last) return;
-    applyFromJob(last);
-    const n = stringNames(last);
-    copiedBanner = `${n.mains}${last.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${formatTension(last)}`;
+    applyCopySource(last);
+  }
+
+  function pickOtherRacquet(e: Event) {
+    const pickedId = (e.currentTarget as HTMLSelectElement).value;
+    otherPickId = '';
+    const match = otherBagSetups.find((o) => o.job.id === pickedId);
+    if (!match) return;
+    applyCopySource(match.job, match.racquetName);
   }
 
   function clearPrefill() {
@@ -66,7 +131,28 @@
     gauge = '';
     tensionMain = null;
     tensionCross = null;
+    crossTouched = false;
+    notes = '';
     copiedBanner = null;
+  }
+
+  function onMainTensionInput() {
+    if (!crossTouched) tensionCross = tensionMain;
+  }
+
+  function onCrossTensionInput() {
+    crossTouched = true;
+  }
+
+  function syncCrossSame() {
+    tensionCross = tensionMain;
+    crossTouched = false;
+  }
+
+  function dropCrossTension() {
+    if (!tensionMain || tensionMain <= 0) return;
+    tensionCross = Math.max(0, +(tensionMain - dropStep).toFixed(1));
+    crossTouched = true;
   }
 
   // Edit mode: prefill once, when the job arrives (data may load after the page).
@@ -75,9 +161,11 @@
     const j = editJob;
     if (!j || filled) return;
     filled = true;
-    applyFromJob(j);
+    applyFromJob(j, false);
     strungAt = j.strungAt;
     cost = j.cost;
+    endedAt = j.endedAt ?? '';
+    endReason = j.endReason ?? null;
   });
 
   // Reuse setup mode: prefill once when coming from String History.
@@ -86,9 +174,7 @@
     const src = copyJob;
     if (!src || copiedOnce || jobId) return;
     copiedOnce = true;
-    applyFromJob(src);
-    const n = stringNames(src);
-    copiedBanner = `${n.mains}${src.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${formatTension(src)}`;
+    applyCopySource(src);
   });
 
   function save(e: Event) {
@@ -116,7 +202,15 @@
         tensionCross: tensionCross || null,
         strungAt,
         cost: cost || null,
+        notes: notes.trim(),
+        ...(isPastEdit
+          ? {
+              endedAt: endedAt || null,
+              ...(endReason ? { endReason } : {}),
+            }
+          : {}),
       });
+      say('String updated');
       back(`/racquet/${racquetId}`);
       return;
     }
@@ -138,7 +232,9 @@
       unit,
       strungAt,
       cost: cost || null,
+      notes: notes.trim(),
     });
+    say('String installed');
     go(`/racquet/${racquetId}`, true);
   }
 
@@ -177,10 +273,26 @@
           </div>
           <button type="button" class="link" onclick={clearPrefill}>Clear</button>
         </div>
-      {:else if last && !jobId}
-        <button type="button" class="subtle block" style="margin-bottom:0.85rem" onclick={useLast}>
-          Same as last string
-        </button>
+      {:else if !jobId && (last || otherBagSetups.length)}
+        <div class="stack" style="margin-bottom:0.85rem">
+          {#if last}
+            <button type="button" class="subtle block" onclick={useLast}>
+              Same as last string
+            </button>
+          {/if}
+          {#if otherBagSetups.length}
+            <select
+              aria-label="Copy setup from another racquet"
+              bind:value={otherPickId}
+              onchange={pickOtherRacquet}
+            >
+              <option value="">Copy setup from another racquet…</option>
+              {#each otherBagSetups as item (item.job.id)}
+                <option value={item.job.id}>{item.label}</option>
+              {/each}
+            </select>
+          {/if}
+        </div>
       {/if}
 
       <div class="segment" role="group" aria-label="String setup">
@@ -204,12 +316,71 @@
       {/if}
 
       <div class="card">
-        <h2>Tension & Gauge ({unit})</h2>
-        <div class="row">
-          <label class="grow">Mains<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionMain} /></label>
-          <label class="grow">Crosses<input type="number" inputmode="decimal" step="0.5" min="0" bind:value={tensionCross} /></label>
+        <div class="row between" style="margin-bottom:0.35rem">
+          <h2 style="margin:0">Tension & Gauge ({unit})</h2>
+          {#if tensionMain && tensionMain > 0}
+            <div class="row" style="gap:0.35rem">
+              <button
+                type="button"
+                class="pill-btn"
+                class:on={tensionCross === tensionMain}
+                onclick={syncCrossSame}
+              >
+                Same
+              </button>
+              <button
+                type="button"
+                class="pill-btn"
+                class:on={tensionCross === +(tensionMain - dropStep).toFixed(1)}
+                onclick={dropCrossTension}
+              >
+                -{dropStep} X
+              </button>
+            </div>
+          {/if}
         </div>
-        <label>Gauge<input bind:value={gauge} placeholder="e.g. 1.25 mm or 16L" /></label>
+        <div class="row">
+          <label class="grow">
+            Mains
+            <input
+              type="number"
+              inputmode="decimal"
+              step="0.5"
+              min="0"
+              bind:value={tensionMain}
+              oninput={onMainTensionInput}
+            />
+          </label>
+          <label class="grow">
+            Crosses
+            <input
+              type="number"
+              inputmode="decimal"
+              step="0.5"
+              min="0"
+              bind:value={tensionCross}
+              oninput={onCrossTensionInput}
+            />
+          </label>
+        </div>
+        {#if altTensionHint}
+          <div class="tension-hint mono">{altTensionHint}</div>
+        {/if}
+
+        <div class="eyebrow-label" style="margin-top:0.95rem">Gauge</div>
+        <div class="chips" style="margin:0.45rem 0 0.55rem">
+          {#each GAUGES as g (g)}
+            <button
+              type="button"
+              class="chip"
+              class:on={gauge === g}
+              onclick={() => (gauge = gauge === g ? '' : g)}
+            >
+              {g}
+            </button>
+          {/each}
+        </div>
+        <input aria-label="Gauge" bind:value={gauge} placeholder="e.g. 1.25 mm or 16L" />
       </div>
 
       <div class="card">
@@ -218,7 +389,38 @@
           <label class="grow">Date strung<input type="date" bind:value={strungAt} max={today} required /></label>
           <label class="grow">Cost (optional)<input type="number" inputmode="decimal" min="0" step="any" bind:value={cost} /></label>
         </div>
+        <label>
+          Notes (optional)
+          <input
+            bind:value={notes}
+            placeholder="e.g. Pre-stretched, stringer name, feel"
+            maxlength="140"
+          />
+        </label>
       </div>
+
+      {#if isPastEdit}
+        <div class="card">
+          <h2>Cut details</h2>
+          <label>
+            Cut date
+            <input type="date" bind:value={endedAt} min={strungAt} max={today} />
+          </label>
+          <div class="eyebrow-label" style="margin-top:0.9rem">Reason for cutting</div>
+          <div class="chips" style="margin-top:0.45rem">
+            {#each CUT_REASONS as r (r.value)}
+              <button
+                type="button"
+                class="chip"
+                class:on={endReason === r.value}
+                onclick={() => (endReason = r.value)}
+              >
+                {r.label}
+              </button>
+            {/each}
+          </div>
+        </div>
+      {/if}
 
       <button class="primary block">{jobId ? 'Save changes' : 'Save string'}</button>
     </form>

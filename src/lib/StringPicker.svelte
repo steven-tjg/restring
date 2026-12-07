@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { stringBrands, stringModels, stringTypeOf } from './catalog';
+  import { stringBrands, stringModelsByType, stringTypeOf, withCurrent } from './catalog';
   import { typeInfo } from './stringTypes';
   import type { Limits } from './types';
 
@@ -10,6 +10,11 @@
     limits,
   }: { title: string; brand: string; model: string; limits: Limits } = $props();
 
+  const brandOptions = $derived(withCurrent(stringBrands(), brand));
+  const groups = $derived(stringModelsByType(brand));
+  const hasSavedExtraModel = $derived(
+    Boolean(model && !groups.some((g) => g.models.some((m) => m.model === model))),
+  );
   const type = $derived(stringTypeOf(brand, model));
 </script>
 
@@ -18,15 +23,22 @@
   Brand
   <select bind:value={brand} onchange={() => (model = '')} required>
     <option value="" disabled>Select brand</option>
-    {#each stringBrands() as b (b)}<option value={b}>{b}</option>{/each}
+    {#each brandOptions as b (b)}<option value={b}>{b}</option>{/each}
   </select>
 </label>
 <label>
   Model
   <select bind:value={model} disabled={!brand} required>
     <option value="" disabled>{brand ? 'Select model' : 'Select brand first'}</option>
-    {#each stringModels(brand) as m (m.model)}
-      <option value={m.model}>{m.model} ({typeInfo(m.type).short})</option>
+    {#if hasSavedExtraModel}
+      <option value={model}>{model}</option>
+    {/if}
+    {#each groups as g (g.type)}
+      <optgroup label={g.label}>
+        {#each g.models as m (m.model)}
+          <option value={m.model}>{m.model}</option>
+        {/each}
+      </optgroup>
     {/each}
   </select>
 </label>

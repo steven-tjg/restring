@@ -143,6 +143,9 @@
   <div class="hist-stat">
     <div class="hist-stat-k">Avg cost/h</div>
     <div class="hist-stat-v">{stats.avgCostPerHour !== null ? stats.avgCostPerHour.toFixed(2) : '–'}</div>
+    {#if stats.totalCost !== null}
+      <div class="hist-stat-sub">{+stats.totalCost.toFixed(2)} total</div>
+    {/if}
   </div>
 </div>
 
@@ -286,11 +289,11 @@
             </div>
             <div class="spec-cell">
               <div class="spec-k">Strung</div>
-              <div class="spec-v mono">{job.strungAt}</div>
+              <div class="spec-v mono">{formatShortDate(job.strungAt)}</div>
             </div>
             <div class="spec-cell">
               <div class="spec-k">Cut</div>
-              <div class="spec-v mono">{job.endedAt ?? '–'}</div>
+              <div class="spec-v mono">{job.endedAt ? formatShortDate(job.endedAt) : '–'}</div>
             </div>
             {#if job.cost}
               <div class="spec-cell">
@@ -302,6 +305,12 @@
                 <div class="spec-v mono">
                   {summary.costPerHr !== null ? summary.costPerHr.toFixed(2) : '–'}
                 </div>
+              </div>
+            {/if}
+            {#if job.notes}
+              <div class="spec-cell full">
+                <div class="spec-k">Notes</div>
+                <div class="spec-v" style="font-weight:500">{job.notes}</div>
               </div>
             {/if}
           </div>

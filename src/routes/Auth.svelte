@@ -8,6 +8,8 @@
   let email = $state('');
   let password = $state('');
   let confirm = $state('');
+  let showPassword = $state(false);
+  let showConfirm = $state(false);
   let error = $state('');
   let info = $state('');
   let busy = $state(false);
@@ -90,17 +92,42 @@
     <label>Email<input type="email" bind:value={email} autocomplete="email" required /></label>
     <label>
       Password
-      <input
-        type="password"
-        bind:value={password}
-        autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
-        required
-      />
+      <div class="pw-wrap">
+        <input
+          type={showPassword ? 'text' : 'password'}
+          bind:value={password}
+          autocomplete={mode === 'signup' ? 'new-password' : 'current-password'}
+          required
+        />
+        <button
+          type="button"
+          class="pw-toggle"
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          onclick={() => (showPassword = !showPassword)}
+        >
+          {showPassword ? 'Hide' : 'Show'}
+        </button>
+      </div>
     </label>
     {#if mode === 'signup'}
       <label>
         Confirm password
-        <input type="password" bind:value={confirm} autocomplete="new-password" required />
+        <div class="pw-wrap">
+          <input
+            type={showConfirm ? 'text' : 'password'}
+            bind:value={confirm}
+            autocomplete="new-password"
+            required
+          />
+          <button
+            type="button"
+            class="pw-toggle"
+            aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
+            onclick={() => (showConfirm = !showConfirm)}
+          >
+            {showConfirm ? 'Hide' : 'Show'}
+          </button>
+        </div>
       </label>
     {/if}
 

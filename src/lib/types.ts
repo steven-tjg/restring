@@ -1,6 +1,7 @@
 export type StringType = 'poly' | 'syngut' | 'multi' | 'natural';
 export type Setup = 'full' | 'hybrid';
 export type Unit = 'kg' | 'lb';
+export type Theme = 'system' | 'light' | 'dark';
 /** `cut` is current. `retired` and `broken` exist only on strings saved before the Cut flow. */
 export type JobStatus = 'active' | 'cut' | 'retired' | 'broken';
 export type CutReason = 'worn' | 'tension' | 'broke' | 'change';
@@ -16,6 +17,7 @@ export interface Profile {
   name: string;
   email: string;
   unit: Unit;
+  theme?: Theme;
   customLimits?: Partial<Limits>;
   createdAt: number;
 }
@@ -48,6 +50,7 @@ export interface StringJob {
   unit: Unit;
   strungAt: string; // YYYY-MM-DD
   cost: number | null;
+  notes?: string;
   playedMinutes: number;
   status: JobStatus;
   endedAt: string | null;

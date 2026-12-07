@@ -1,18 +1,62 @@
 <script lang="ts">
   import { logOut } from '../lib/auth';
-  import { limits, profile, saveProfile, say, setUnit } from '../lib/db';
+  import {
+    limits,
+    profile,
+    racquets,
+    saveProfile,
+    say,
+    sessions,
+    setTheme,
+    setUnit,
+    stringJobs,
+  } from '../lib/db';
+  import {
+    buildJsonExport,
+    buildSessionsCsv,
+    buildStringJobsCsv,
+    downloadTextFile,
+    exportStamp,
+  } from '../lib/export';
   import { go } from '../lib/router';
   import { DEFAULT_LIMITS, STRING_TYPES } from '../lib/stringTypes';
-  import type { Limits, StringType, Unit } from '../lib/types';
+  import { getStoredTheme } from '../lib/theme';
+  import type { Limits, StringType, Theme, Unit } from '../lib/types';
 
   let name = $state($profile?.name ?? '');
+  let nameDirty = $state(false);
   let draft = $state<Limits>(structuredClone($limits));
+  let limitsDirty = $state(false);
+
+  const activeTheme = $derived<Theme>($profile?.theme ?? getStoredTheme());
+
+  $effect(() => {
+    if (!nameDirty && $profile) name = $profile.name;
+  });
+
+  $effect(() => {
+    if (!limitsDirty) draft = structuredClone($limits);
+  });
 
   function saveName(e: Event) {
     e.preventDefault();
     if (!name.trim()) return;
     saveProfile({ name: name.trim() });
+    nameDirty = false;
     say('Profile updated');
+  }
+
+  function changeUnit(u: Unit) {
+    if ($profile?.unit === u) return;
+    setUnit(u);
+    say(`Tension unit set to ${u}`);
+  }
+
+  function changeTheme(t: Theme) {
+    if (activeTheme === t) return;
+    setTheme(t);
+    const label = t === 'system' ? 'System' : t === 'light' ? 'Light' : 'Dark';
+    say(`Theme set to ${label}`);
   }
 
   function saveLimits(e: Event) {
@@ -27,13 +71,33 @@
       if (hours !== d.hours || days !== d.days) custom[t.value] = { hours, days };
     }
     saveProfile({ customLimits: custom });
+    limitsDirty = false;
     say('Restring limits saved');
   }
 
   function resetLimits() {
     draft = structuredClone(DEFAULT_LIMITS);
+    limitsDirty = false;
     saveProfile({ customLimits: {} });
     say('Limits reset to defaults');
+  }
+
+  function exportJson() {
+    const content = buildJsonExport($profile, $racquets, $stringJobs, $sessions);
+    downloadTextFile(`restring-backup-${exportStamp()}.json`, content, 'application/json;charset=utf-8');
+    say('Backup exported (JSON)');
+  }
+
+  function exportStringsCsv() {
+    const content = buildStringJobsCsv($racquets, $stringJobs);
+    downloadTextFile(`restring-strings-${exportStamp()}.csv`, content, 'text/csv;charset=utf-8');
+    say('String history exported (CSV)');
+  }
+
+  function exportSessionsCsv() {
+    const content = buildSessionsCsv($racquets, $stringJobs, $sessions);
+    downloadTextFile(`restring-sessions-${exportStamp()}.csv`, content, 'text/csv;charset=utf-8');
+    say('Playtime log exported (CSV)');
   }
 
   async function logout() {
@@ -54,15 +118,29 @@
 
   <form class="card" onsubmit={saveName}>
     <h2>Player profile</h2>
-    <label>Display name<input bind:value={name} required /></label>
+    <label>
+      Display name
+      <input bind:value={name} oninput={() => (nameDirty = true)} required />
+    </label>
     <button class="primary block" style="margin-top:0.9rem">Save name</button>
   </form>
+
+  <section class="card">
+    <h2>Appearance</h2>
+    <div class="segment cols-3" role="group" aria-label="Color theme">
+      {#each [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const as [val, label] (val)}
+        <button type="button" class:on={activeTheme === val} onclick={() => changeTheme(val)}>
+          {label}
+        </button>
+      {/each}
+    </div>
+  </section>
 
   <section class="card">
     <h2>Tension unit</h2>
     <div class="segment" role="group" aria-label="Tension unit">
       {#each ['kg', 'lb'] as const as u (u)}
-        <button type="button" class:on={$profile?.unit === u} onclick={() => setUnit(u as Unit)}>
+        <button type="button" class:on={$profile?.unit === u} onclick={() => changeUnit(u)}>
           {u === 'kg' ? 'Kilograms (kg)' : 'Pounds (lb)'}
         </button>
       {/each}
@@ -84,11 +162,25 @@
         <div class="row">
           <label class="grow" style="margin-top:0.2rem">
             Max hours
-            <input type="number" inputmode="decimal" min="1" step="any" bind:value={draft[t.value as StringType].hours} />
+            <input
+              type="number"
+              inputmode="decimal"
+              min="1"
+              step="any"
+              bind:value={draft[t.value as StringType].hours}
+              oninput={() => (limitsDirty = true)}
+            />
           </label>
           <label class="grow" style="margin-top:0.2rem">
             Max days
-            <input type="number" inputmode="numeric" min="1" step="1" bind:value={draft[t.value as StringType].days} />
+            <input
+              type="number"
+              inputmode="numeric"
+              min="1"
+              step="1"
+              bind:value={draft[t.value as StringType].days}
+              oninput={() => (limitsDirty = true)}
+            />
           </label>
         </div>
       </div>
@@ -99,6 +191,36 @@
       <button type="button" class="subtle grow" onclick={resetLimits}>Reset defaults</button>
     </div>
   </form>
+
+  <section class="card">
+    <h2>Export data</h2>
+    <p class="muted" style="font-size:0.84rem;margin-bottom:0.75rem">
+      Download a local copy of your racquets, string history, and playtime entries.
+    </p>
+    <div class="stack">
+      <button type="button" class="subtle block" onclick={exportJson}>
+        Full backup (JSON)
+      </button>
+      <div class="row">
+        <button
+          type="button"
+          class="subtle sm grow"
+          disabled={$stringJobs.length === 0}
+          onclick={exportStringsCsv}
+        >
+          Strings CSV ({$stringJobs.length})
+        </button>
+        <button
+          type="button"
+          class="subtle sm grow"
+          disabled={$sessions.length === 0}
+          onclick={exportSessionsCsv}
+        >
+          Playtime CSV ({$sessions.length})
+        </button>
+      </div>
+    </div>
+  </section>
 
   <button type="button" class="danger block" onclick={logout}>Log out</button>
 </main>

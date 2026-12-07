@@ -1,6 +1,6 @@
 <script lang="ts">
   import { racquetBrands, racquetModels, racquetNickname, withCurrent } from '../lib/catalog';
-  import { addRacquet, deleteRacquet, racquets, updateRacquet } from '../lib/db';
+  import { addRacquet, deleteRacquet, racquets, say, updateRacquet } from '../lib/db';
   import { back, go } from '../lib/router';
 
   let { id }: { id?: string } = $props();
@@ -31,9 +31,11 @@
     const data = { name: nickname.trim() || `${brand} ${model}`, brand, model };
     if (id) {
       updateRacquet(id, data);
+      say('Racquet updated');
       back(`/racquet/${id}`);
     } else {
       const newId = addRacquet(data);
+      say('Racquet added');
       go(`/racquet/${newId}/string`, true);
     }
   }
@@ -42,6 +44,7 @@
     if (!id) return;
     if (confirm('Delete this racquet and all its string and play history? This cannot be undone.')) {
       deleteRacquet(id);
+      say('Racquet deleted');
       go('/', true);
     }
   }

@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_LIMITS } from './stringTypes';
 import {
+  compareByUrgency,
   computeHistoryStats,
+  convertTension,
   costPerHour,
   daysBetweenDates,
   endLabel,
   evaluate,
   evaluateHistoryJob,
   fmtHours,
+  formatAltTension,
+  formatRelativeDay,
   formatShortDate,
   formatTension,
   jobLimit,
   reasonTone,
+  shiftDateStr,
   statusFor,
   toDateStr,
+  weeklyMinutesAll,
 } from './restring';
 import type { Session, StringJob } from './types';
 
@@ -106,6 +112,16 @@ describe('jobLimit', () => {
   it('hybrid gut/poly also uses poly', () => {
     const r = jobLimit(job({ setup: 'hybrid', mainsType: 'natural', crossesType: 'poly' }), DEFAULT_LIMITS);
     expect(r.governing).toBe('poly');
+  });
+  it('hybrid breaks equal-hours tie using lower days limit', () => {
+    const custom = {
+      ...DEFAULT_LIMITS,
+      syngut: { hours: 30, days: 120 },
+      multi: { hours: 30, days: 90 },
+    };
+    const r = jobLimit(job({ setup: 'hybrid', mainsType: 'syngut', crossesType: 'multi' }), custom);
+    expect(r.limit).toEqual({ hours: 30, days: 90 });
+    expect(r.governing).toBe('multi');
   });
 });
 
@@ -209,5 +225,47 @@ describe('history analytics & formatting', () => {
     expect(stats.avgDays).toBeCloseTo(25, 5);
     expect(stats.totalCost).toBe(60);
     expect(stats.avgCostPerHour).toBeCloseTo(2, 5);
+  });
+});
+
+describe('QoL helpers', () => {
+  it('convertTension converts between lb and kg rounded to 0.5', () => {
+    expect(convertTension(52, 'lb', 'lb')).toBe(52);
+    expect(convertTension(52, 'lb', 'kg')).toBe(23.5);
+    expect(convertTension(24, 'kg', 'lb')).toBe(53);
+  });
+
+  it('formatAltTension formats equivalent tension in the opposite unit', () => {
+    expect(formatAltTension(null, null, 'lb')).toBeNull();
+    expect(formatAltTension(52, 52, 'lb')).toBe('≈ 23.5 kg');
+    expect(formatAltTension(52, 50, 'lb')).toBe('≈ 23.5 / 22.5 kg');
+    expect(formatAltTension(24, null, 'kg')).toBe('≈ 53 / – lb');
+  });
+
+  it('shiftDateStr shifts local dates safely across month boundaries', () => {
+    expect(shiftDateStr('2026-06-01', -1)).toBe('2026-05-31');
+    expect(shiftDateStr('2026-06-15', -1)).toBe('2026-06-14');
+    expect(shiftDateStr('2026-12-31', 1)).toBe('2027-01-01');
+  });
+
+  it('formatRelativeDay returns friendly labels', () => {
+    expect(formatRelativeDay(ago(0), NOW)).toBe('Today');
+    expect(formatRelativeDay(ago(1), NOW)).toBe('Yesterday');
+    expect(formatRelativeDay(ago(5), NOW)).toBe('5d ago');
+    expect(formatRelativeDay(ago(20), NOW)).toBe("26 May '26");
+  });
+
+  it('compareByUrgency orders now -> soon -> good (highest wear first) -> unstrung', () => {
+    const goodLow = evaluate(job({ playedMinutes: 120 }), [], DEFAULT_LIMITS, NOW);
+    const goodHigh = evaluate(job({ playedMinutes: 600 }), [], DEFAULT_LIMITS, NOW);
+    const soon = evaluate(job({ playedMinutes: 1020 }), [], DEFAULT_LIMITS, NOW);
+    const now = evaluate(job({ playedMinutes: 1320 }), [], DEFAULT_LIMITS, NOW);
+    const ordered = [null, goodLow, soon, goodHigh, now].sort(compareByUrgency);
+    expect(ordered).toEqual([now, soon, goodHigh, goodLow, null]);
+  });
+
+  it('weeklyMinutesAll sums sessions within the last 7 days only', () => {
+    const list = [session(0, 90), session(6, 60), session(7, 120), session(20, 60)];
+    expect(weeklyMinutesAll(list, NOW)).toBe(150);
   });
 });

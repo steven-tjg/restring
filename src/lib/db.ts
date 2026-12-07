@@ -8,11 +8,12 @@ import {
   writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
-import { derived, get, writable } from 'svelte/store';
+import { derived, get, readable, writable } from 'svelte/store';
 import { user } from './auth';
 import { db } from './firebase';
 import { mergeLimits, toDateStr } from './restring';
-import type { CutReason, Profile, Racquet, Session, StringJob, Unit } from './types';
+import { applyTheme } from './theme';
+import type { CutReason, Profile, Racquet, Session, StringJob, Theme, Unit } from './types';
 
 export const racquets = writable<Racquet[]>([]);
 export const stringJobs = writable<StringJob[]>([]);
@@ -25,12 +26,54 @@ export const limits = derived(profile, ($p) => mergeLimits($p?.customLimits));
 /** Persistent message when Firestore listeners fail (not created, rules missing). */
 export const syncError = writable('');
 
-export const toast = writable<string>('');
+export const online = readable(typeof navigator === 'undefined' ? true : navigator.onLine, (set) => {
+  if (typeof window === 'undefined') return;
+  const on = () => set(true);
+  const off = () => set(false);
+  window.addEventListener('online', on);
+  window.addEventListener('offline', off);
+  return () => {
+    window.removeEventListener('online', on);
+    window.removeEventListener('offline', off);
+  };
+});
+
+/** Current time refreshed whenever the app returns to the foreground (handles midnight rollover). */
+export const clock = readable(new Date(), (set) => {
+  if (typeof document === 'undefined') return;
+  const refresh = () => {
+    if (document.visibilityState === 'visible') set(new Date());
+  };
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('focus', refresh);
+  return () => {
+    document.removeEventListener('visibilitychange', refresh);
+    window.removeEventListener('focus', refresh);
+  };
+});
+
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
+export interface ToastMessage {
+  text: string;
+  action?: ToastAction;
+}
+
+export const toast = writable<ToastMessage | null>(null);
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function say(msg: string): void {
-  toast.set(msg);
+
+export function dismissToast(): void {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.set(''), 3000);
+  toast.set(null);
+}
+
+export function say(msg: string, action?: ToastAction, durationMs?: number): void {
+  toast.set(action ? { text: msg, action } : { text: msg });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.set(null), durationMs ?? (action ? 5000 : 3000));
 }
 
 function fail(e: unknown): void {
@@ -93,6 +136,7 @@ export function startSync(userId: string, fallbackName: string, email: string): 
           name: d?.name ?? fallbackName,
           email: d?.email ?? email,
           unit: d?.unit ?? 'lb',
+          theme: d?.theme,
           customLimits: d?.customLimits,
           createdAt: d?.createdAt ?? 0,
         });
@@ -127,7 +171,10 @@ export function startSync(userId: string, fallbackName: string, email: string): 
 // syncs when online, so awaiting would hang the UI offline.
 
 export function saveProfile(patch: Partial<Profile>): void {
-  const data: DocumentData = { ...patch };
+  const data: DocumentData = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v !== undefined) data[k] = v;
+  }
   // Show the change at once; the listener restores the stored value if the write is rejected.
   profile.update((p) => (p ? { ...p, ...patch } : p));
   setDoc(doc(db, 'users', uid()), data, { merge: true }).catch(fail);
@@ -135,6 +182,28 @@ export function saveProfile(patch: Partial<Profile>): void {
 
 export function setUnit(unit: Unit): void {
   saveProfile({ unit });
+}
+
+export function setTheme(theme: Theme): void {
+  applyTheme(theme);
+  saveProfile({ theme });
+}
+
+function commitDeletes(
+  refs: Array<ReturnType<typeof doc>>,
+  onFirstBatch?: (batch: ReturnType<typeof writeBatch>) => void,
+): void {
+  const LIMIT = 450;
+  let i = 0;
+  let first = true;
+  do {
+    const batch = writeBatch(db);
+    if (first && onFirstBatch) onFirstBatch(batch);
+    for (const ref of refs.slice(i, i + LIMIT)) batch.delete(ref);
+    batch.commit().catch(fail);
+    i += LIMIT;
+    first = false;
+  } while (i < refs.length);
 }
 
 export function addRacquet(data: Pick<Racquet, 'name' | 'brand' | 'model'>): string {
@@ -148,11 +217,10 @@ export function updateRacquet(id: string, data: Pick<Racquet, 'name' | 'brand' |
 }
 
 export function deleteRacquet(id: string): void {
-  const batch = writeBatch(db);
-  batch.delete(doc(col('racquets'), id));
-  for (const j of get(stringJobs)) if (j.racquetId === id) batch.delete(doc(col('stringJobs'), j.id));
-  for (const s of get(sessions)) if (s.racquetId === id) batch.delete(doc(col('sessions'), s.id));
-  batch.commit().catch(fail);
+  const refs = [doc(col('racquets'), id)];
+  for (const j of get(stringJobs)) if (j.racquetId === id) refs.push(doc(col('stringJobs'), j.id));
+  for (const s of get(sessions)) if (s.racquetId === id) refs.push(doc(col('sessions'), s.id));
+  commitDeletes(refs);
 }
 
 export type NewStringJob = Omit<StringJob, 'id' | 'playedMinutes' | 'status' | 'endedAt' | 'createdAt'>;
@@ -177,11 +245,19 @@ export type StringJobEdit = Pick<
   StringJob,
   | 'setup' | 'mainsType' | 'crossesType' | 'mainsBrand' | 'mainsModel' | 'crossesBrand' | 'crossesModel'
   | 'mainsName' | 'crossesName' | 'gauge' | 'tensionMain' | 'tensionCross' | 'strungAt' | 'cost'
->;
+> & {
+  notes: string;
+  endedAt?: string | null;
+  endReason?: CutReason;
+};
 
-/** Edits the details of a string (active or past). Playtime, status and cut info are untouched. */
+/** Edits the details of a string (active or past). Playtime and status are untouched. */
 export function updateStringJob(id: string, data: StringJobEdit): void {
-  updateDoc(doc(col('stringJobs'), id), { ...data }).catch(fail);
+  const payload: DocumentData = {};
+  for (const [k, v] of Object.entries(data)) {
+    if (v !== undefined) payload[k] = v;
+  }
+  updateDoc(doc(col('stringJobs'), id), payload).catch(fail);
 }
 
 /** Ends the active string. The racquet is then unstrung until a new string is added. */
@@ -215,10 +291,30 @@ export function deleteSession(s: Session): void {
   batch.commit().catch(fail);
 }
 
-export function deleteStringJob(job: StringJob): void {
+/** Atomically restores a previously deleted session and its playedMinutes delta. */
+export function restoreSession(s: Session): void {
   const batch = writeBatch(db);
-  batch.delete(doc(col('stringJobs'), job.id));
-  for (const s of get(sessions)) if (s.stringJobId === job.id) batch.delete(doc(col('sessions'), s.id));
-  if (job.status === 'active') batch.update(doc(col('racquets'), job.racquetId), { activeStringJobId: null });
+  const data: DocumentData = {
+    stringJobId: s.stringJobId,
+    racquetId: s.racquetId,
+    playedAt: s.playedAt,
+    minutes: s.minutes,
+    remark: s.remark ?? '',
+    createdAt: s.createdAt,
+  };
+  if (s.kind) data.kind = s.kind;
+  batch.set(doc(col('sessions'), s.id), data);
+  batch.update(doc(col('stringJobs'), s.stringJobId), { playedMinutes: increment(s.minutes) });
   batch.commit().catch(fail);
+}
+
+export function deleteStringJob(job: StringJob): void {
+  const refs = [doc(col('stringJobs'), job.id)];
+  for (const s of get(sessions)) if (s.stringJobId === job.id) refs.push(doc(col('sessions'), s.id));
+  commitDeletes(
+    refs,
+    job.status === 'active'
+      ? (batch) => batch.update(doc(col('racquets'), job.racquetId), { activeStringJobId: null })
+      : undefined,
+  );
 }
