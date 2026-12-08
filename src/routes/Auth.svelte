@@ -1,6 +1,7 @@
 <script lang="ts">
   import { friendlyError, logIn, logInWithGoogle, resetPassword, signUp } from '../lib/auth';
   import { go } from '../lib/router';
+  import { APP_VERSION } from '../lib/version';
 
   let { mode }: { mode: 'login' | 'signup' } = $props();
 
@@ -176,4 +177,5 @@
       New here? <a href="#/signup">Create an account</a>
     {/if}
   </p>
+  <p class="app-version">v{APP_VERSION}</p>
 </main>

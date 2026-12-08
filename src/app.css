@@ -1713,3 +1713,11 @@ button:disabled {
   font-size: 0.82rem;
   color: var(--ink-2);
 }
+
+.app-version {
+  margin: 1.1rem 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}

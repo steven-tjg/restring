@@ -35,6 +35,7 @@ Run `npm run check`, `npm test` and `npm run build` before finishing a change. A
 - `src/lib/firebase.ts`: Firebase init (persistent auth and Firestore cache)
 - `src/lib/router.ts`: tiny hash router (no router library)
 - `src/lib/types.ts`: shared types
+- `src/lib/version.ts`: app version (`APP_VERSION`) injected from `package.json`
 - `firestore.rules`: security rules, must be published in the Firebase console
 
 ## Data model
@@ -69,6 +70,10 @@ Durations are stored as whole minutes but always entered and shown in **hours** 
 - Do not name a Svelte import `path` in a file that draws SVG `<path>`; it triggers a warning.
 - **Config.** The Firebase web config (`VITE_FIREBASE_*`) is injected from GitHub Actions secrets in `.github/workflows/deploy.yml` and read from `.env.local` locally (see `.env.example`). Data access is enforced by `firestore.rules`, so never loosen those rules.
 - Do not rename or move `base: '/restring/'` in `vite.config.ts` without also updating the manifest `start_url` and `scope`.
+
+## Versioning
+- `package.json` (`version`) is the single source of truth for the app version, mirrored in `package-lock.json` (root `"version"` and `packages[""].version`). Vite injects it as `__APP_VERSION__` (`APP_VERSION` in `src/lib/version.ts`), shown in Settings and Auth.
+- **Always increment the patch version on every code change** (e.g. `1.0.0` -> `1.0.1`), unless the change is a huge feature change (bump minor, e.g. `1.0.1` -> `1.1.0`, or major for breaking/milestone releases). Keep `package.json` and `package-lock.json` in sync.
 
 ## Deploy
 Pushing to `main` runs `.github/workflows/deploy.yml`: install, test, build, deploy to Pages. Do not commit `dist/` or `node_modules/`.

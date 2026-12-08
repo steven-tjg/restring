@@ -23,6 +23,7 @@
   import { DEFAULT_LIMITS, STRING_TYPES } from '../lib/stringTypes';
   import { getStoredTheme } from '../lib/theme';
   import type { Limits, StringType, Theme, Unit } from '../lib/types';
+  import { APP_VERSION } from '../lib/version';
 
   let name = $state($profile?.name ?? '');
   let playStyle = $state($profile?.playStyle ?? '');
@@ -268,4 +269,5 @@
   </section>
 
   <button type="button" class="danger block" onclick={logout}>Log out</button>
+  <p class="app-version">Restring v{APP_VERSION}</p>
 </main>
