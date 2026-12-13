@@ -12,10 +12,10 @@
   const today = $derived(toDateStr($clock));
   const yesterday = $derived(shiftDateStr(today, -1));
   let playedAt = $state(toDateStr(new Date()));
-  let hours = $state<number | null>(1.5);
+  let hours = $state<number | null>(2);
   let remark = $state('');
 
-  const quick = [0.5, 1, 1.5, 2, 3];
+  const quick = [1, 2, 3, 4, 5];
   const quickRemarks = ['Singles', 'Doubles', 'Practice', 'Drills', 'Match'];
 
   const canUseYesterday = $derived(!job || yesterday >= job.strungAt);

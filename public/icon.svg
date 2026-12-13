@@ -1,24 +1,67 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="court" x1="0%" y1="0%" x2="100%" y2="100%">
+    <radialGradient id="court" cx="44%" cy="38%" r="68%">
       <stop offset="0" stop-color="#2563eb" />
-      <stop offset="1" stop-color="#1e3a8a" />
-    </linearGradient>
-    <radialGradient id="ball" cx="38%" cy="32%" r="78%">
-      <stop offset="0" stop-color="#f2ff80" />
-      <stop offset="0.6" stop-color="#d7f338" />
-      <stop offset="1" stop-color="#b7d41c" />
+      <stop offset="0.65" stop-color="#1d4ed8" />
+      <stop offset="1" stop-color="#1d4ed8" />
     </radialGradient>
-    <clipPath id="clip"><circle cx="256" cy="256" r="154" /></clipPath>
+    <linearGradient id="optic" gradientUnits="userSpaceOnUse" x1="120" y1="80" x2="390" y2="330">
+      <stop offset="0" stop-color="#f2ff80" />
+      <stop offset="1" stop-color="#d7f338" />
+    </linearGradient>
+    <clipPath id="stringbed">
+      <ellipse cx="256" cy="196" rx="96" ry="124" />
+    </clipPath>
   </defs>
+
+  <!-- Hard Court Cobalt Background (matches #1d4ed8 maskable/apple edge seamlessly) -->
   <rect width="512" height="512" fill="url(#court)" />
-  <g stroke="#ffffff" stroke-opacity="0.16" stroke-width="6" fill="none">
-    <rect x="44" y="44" width="424" height="424" rx="28" />
-    <line x1="256" y1="44" x2="256" y2="468" />
-  </g>
-  <circle cx="256" cy="256" r="154" fill="url(#ball)" />
-  <g clip-path="url(#clip)" fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round">
-    <path d="M134 134C218 196 218 316 134 378" />
-    <path d="M378 134C294 196 294 316 378 378" />
+
+  <!-- Centered Angled Racquet + Woven Stringbed + Optic-Yellow Restring Arcs -->
+  <g transform="translate(-22 14) rotate(36 256 256)">
+    <!-- Subtle Recessed Stringbed Fill -->
+    <ellipse cx="256" cy="196" rx="102" ry="130" fill="#0f172a" fill-opacity="0.22" />
+
+    <!-- Woven Stringbed Grid -->
+    <g clip-path="url(#stringbed)" fill="none" stroke-linecap="round">
+      <!-- White Outer Mains & Crosses -->
+      <g stroke="#ffffff" stroke-opacity="0.72" stroke-width="8.5">
+        <line x1="206" y1="68" x2="206" y2="324" />
+        <line x1="306" y1="68" x2="306" y2="324" />
+        <line x1="156" y1="142" x2="356" y2="142" />
+        <line x1="156" y1="250" x2="356" y2="250" />
+      </g>
+      <!-- Optic-Yellow Sweet-Spot Center Strings -->
+      <g stroke="url(#optic)" stroke-width="11">
+        <line x1="256" y1="68" x2="256" y2="324" />
+        <line x1="156" y1="196" x2="356" y2="196" />
+      </g>
+    </g>
+
+    <!-- Racquet Frame & Open Y-Throat -->
+    <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+      <ellipse cx="256" cy="196" rx="106" ry="134" stroke-width="24" />
+      <path d="M206 314 Q232 348 244 386" stroke-width="22" />
+      <path d="M306 314 Q280 348 268 386" stroke-width="22" />
+    </g>
+
+    <!-- Racquet Handle & Grip Wrap -->
+    <rect x="240" y="376" width="32" height="74" rx="10" fill="#ffffff" />
+    <rect x="235" y="440" width="42" height="15" rx="6" fill="#ffffff" />
+    <g stroke="#1e3a8a" stroke-opacity="0.45" stroke-width="4.5" stroke-linecap="round">
+      <line x1="242" y1="400" x2="270" y2="409" />
+      <line x1="242" y1="421" x2="270" y2="430" />
+    </g>
+
+    <!-- Optic-Yellow Restring / Refresh Arcs Around Head -->
+    <g fill="none" stroke="url(#optic)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Left-to-Top Clockwise Arc + Arrowhead -->
+      <path d="M139 284 A138 166 0 0 1 153 85" />
+      <path d="M128 92 L153 85 L153 111" />
+
+      <!-- Right-to-Bottom Clockwise Arc + Arrowhead -->
+      <path d="M382 128 A138 166 0 0 1 355 311" />
+      <path d="M380 305 L355 311 L356 285" />
+    </g>
   </g>
 </svg>
