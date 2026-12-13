@@ -24,6 +24,7 @@
     stopPlayersSync,
     stringJobs,
   } from '../lib/db';
+  import { formatSkillRating } from '../lib/profileOptions';
   import { formatRelativeDay, formatTension, toDateStr } from '../lib/restring';
   import { go } from '../lib/router';
   import type { PublicStringSetup, Unit } from '../lib/types';
@@ -162,7 +163,7 @@
       <p class="eyebrow-label">Community setups</p>
       <h3 style="margin-top:0.25rem">No players sharing yet</h3>
       <p class="muted" style="margin-top:0.35rem">
-        Turn on Community sharing in Settings to display your racquets, active strings, tension, and play style for other players to explore.
+        Turn on Community sharing in Settings to display your racquets, active strings, tension, skill rating, and play style for other players to explore.
       </p>
       <a class="btn primary block" style="margin-top:1rem" href="#/settings">Open sharing settings</a>
     </section>
@@ -185,8 +186,8 @@
         </svg>
         <input
           type="search"
-          aria-label="Search players, racquets, or strings"
-          placeholder="Search player, racquet, or string…"
+          aria-label="Search players, ratings, racquets, or strings"
+          placeholder="Search player, rating, racquet, or string…"
           bind:value={searchQuery}
         />
         {#if searchQuery}
@@ -249,6 +250,7 @@
       {#each visiblePlayers as player (player.id)}
         {@const isMe = player.id === $user?.uid}
         {@const updatedLabel = formatUpdated(player.updatedAt, $clock)}
+        {@const ratingLabel = formatSkillRating(player.ratingSystem, player.skillRating)}
         <section class="card player-card">
           <div class="player-head">
             <div class="player-avatar" aria-hidden="true">{playerInitials(player.displayName)}</div>
@@ -259,8 +261,15 @@
                   <span class="tag outline">You</span>
                 {/if}
               </div>
-              {#if player.playStyle}
-                <p class="player-style">{player.playStyle}</p>
+              {#if ratingLabel || player.playStyle}
+                <div class="player-meta">
+                  {#if ratingLabel}
+                    <span class="player-rating">{ratingLabel}</span>
+                  {/if}
+                  {#if player.playStyle}
+                    <span class="player-style">{player.playStyle}</span>
+                  {/if}
+                </div>
               {/if}
             </div>
             {#if updatedLabel}

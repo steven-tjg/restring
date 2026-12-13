@@ -454,6 +454,24 @@ label > select {
   margin-top: 0.35rem;
 }
 
+.field-group {
+  margin-top: 0.85rem;
+}
+
+.field-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 0.35rem;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin: 0.35rem 0 0;
+  line-height: 1.4;
+}
+
 input,
 select {
   width: 100%;
@@ -1624,10 +1642,33 @@ button:disabled {
   white-space: nowrap;
 }
 
+.player-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.45rem;
+  margin-top: 0.16rem;
+}
+
+.player-rating {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .player-style {
   font-size: 0.82rem;
   color: var(--muted);
-  margin: 0.1rem 0 0;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 

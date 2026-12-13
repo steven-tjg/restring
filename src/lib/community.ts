@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
 import { racquetTitle, stringNames, stringTypeOf } from './catalog';
+import { formatSkillRating, normalizeRatingSystem, normalizeSkillRating } from './profileOptions';
 import { convertTension, formatTension } from './restring';
 import { typeShort } from './stringTypes';
 import type {
@@ -56,13 +57,16 @@ function sanitizeStringJob(job: StringJob): PublicStringSetup {
  */
 export function buildPublicProfile(
   uid: string,
-  profile: Pick<Profile, 'name' | 'playStyle'>,
+  profile: Pick<Profile, 'name' | 'playStyle' | 'ratingSystem' | 'skillRating'>,
   racquets: Racquet[],
   stringJobs: StringJob[],
   now: number = Date.now(),
 ): PublicPlayerProfile {
   const displayName = profile.name.trim() || 'Player';
   const playStyle = profile.playStyle?.trim() ?? '';
+  const rawSystem = normalizeRatingSystem(profile.ratingSystem);
+  const skillRating = normalizeSkillRating(rawSystem, profile.skillRating);
+  const ratingSystem = skillRating ? rawSystem : null;
 
   const publicRacquets: PublicRacquetSetup[] = racquets.map((r) => {
     const active = stringJobs.find((j) => j.id === r.activeStringJobId && j.status === 'active') ?? null;
@@ -79,6 +83,8 @@ export function buildPublicProfile(
     id: uid,
     displayName,
     playStyle,
+    ratingSystem,
+    skillRating,
     racquets: publicRacquets,
     updatedAt: now,
   };
@@ -89,6 +95,8 @@ export function toPublicProfilePayload(p: PublicPlayerProfile): Omit<PublicPlaye
   return {
     displayName: p.displayName,
     playStyle: p.playStyle,
+    ratingSystem: p.ratingSystem,
+    skillRating: p.skillRating,
     racquets: p.racquets,
     updatedAt: p.updatedAt,
   };
@@ -99,6 +107,8 @@ export function publicProfileSignature(p: PublicPlayerProfile): string {
   return JSON.stringify({
     displayName: p.displayName,
     playStyle: p.playStyle,
+    ratingSystem: p.ratingSystem,
+    skillRating: p.skillRating,
     racquets: p.racquets,
   });
 }
@@ -177,10 +187,12 @@ export function filterPlayers(
 
   const out: PublicPlayerProfile[] = [];
   for (const player of players) {
+    const ratingText = formatSkillRating(player.ratingSystem, player.skillRating).toLowerCase();
     const playerTextMatch =
       !q ||
       player.displayName.toLowerCase().includes(q) ||
-      player.playStyle.toLowerCase().includes(q);
+      player.playStyle.toLowerCase().includes(q) ||
+      ratingText.includes(q);
 
     const matchingRacquets = player.racquets.filter((r) => {
       if (hasBrand && r.brand !== opts.brandFilter) return false;

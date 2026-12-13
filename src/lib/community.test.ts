@@ -94,7 +94,7 @@ describe('buildPublicProfile', () => {
 
     const pub = buildPublicProfile(
       'uid-1',
-      { name: '  Alex Chen ', playStyle: ' All-court · 4.0 ' },
+      { name: '  Alex Chen ', playStyle: ' All-court ', ratingSystem: 'ntrp', skillRating: '4.0' },
       [r1, r2],
       [activeJob, pastJob],
       123456,
@@ -102,7 +102,9 @@ describe('buildPublicProfile', () => {
 
     expect(pub.id).toBe('uid-1');
     expect(pub.displayName).toBe('Alex Chen');
-    expect(pub.playStyle).toBe('All-court · 4.0');
+    expect(pub.playStyle).toBe('All-court');
+    expect(pub.ratingSystem).toBe('ntrp');
+    expect(pub.skillRating).toBe('4.0');
     expect(pub.updatedAt).toBe(123456);
     expect(pub.racquets).toHaveLength(2);
     expect(pub.racquets[0].string?.mainsName).toBe('Luxilon ALU Power');
@@ -123,6 +125,20 @@ describe('buildPublicProfile', () => {
     const a = buildPublicProfile('u1', { name: 'Sam' }, [makeRacquet()], [makeJob()], 1000);
     const b = buildPublicProfile('u1', { name: 'Sam' }, [makeRacquet()], [makeJob()], 9999);
     expect(publicProfileSignature(a)).toBe(publicProfileSignature(b));
+    expect(a.ratingSystem).toBeNull();
+    expect(a.skillRating).toBe('');
+  });
+
+  it('clears mismatched or incomplete skill ratings when building public profiles', () => {
+    const invalid = buildPublicProfile(
+      'u2',
+      { name: 'Rina', ratingSystem: 'ntrp', skillRating: '12.0' },
+      [],
+      [],
+      5000,
+    );
+    expect(invalid.ratingSystem).toBeNull();
+    expect(invalid.skillRating).toBe('');
   });
 });
 
@@ -184,7 +200,9 @@ describe('filterPlayers & collectRacquetBrands', () => {
     {
       id: 'p1',
       displayName: 'Maya Lin',
-      playStyle: 'Heavy topspin baseliner',
+      playStyle: 'Heavy topspin',
+      ratingSystem: 'ntrp',
+      skillRating: '4.0',
       updatedAt: 200,
       racquets: [
         {
@@ -222,6 +240,8 @@ describe('filterPlayers & collectRacquetBrands', () => {
       id: 'p2',
       displayName: 'David Park',
       playStyle: 'Serve & volley',
+      ratingSystem: 'utr',
+      skillRating: '6.5',
       updatedAt: 100,
       racquets: [
         {
@@ -245,9 +265,11 @@ describe('filterPlayers & collectRacquetBrands', () => {
     expect(collectRacquetBrands(players)).toEqual(['Babolat', 'Wilson', 'Yonex']);
   });
 
-  it('filters by query across player name, play style, racquet, and string', () => {
+  it('filters by query across player name, play style, skill rating, racquet, and string', () => {
     expect(filterPlayers(players, { query: 'maya', stringFilter: 'all', brandFilter: '' })).toHaveLength(1);
     expect(filterPlayers(players, { query: 'volley', stringFilter: 'all', brandFilter: '' })[0].id).toBe('p2');
+    expect(filterPlayers(players, { query: 'ntrp 4.0', stringFilter: 'all', brandFilter: '' })[0].id).toBe('p1');
+    expect(filterPlayers(players, { query: 'utr 6.5', stringFilter: 'all', brandFilter: '' })[0].id).toBe('p2');
 
     const byString = filterPlayers(players, { query: 'rpm blast', stringFilter: 'all', brandFilter: '' });
     expect(byString).toHaveLength(1);

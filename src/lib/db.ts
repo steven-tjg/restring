@@ -20,6 +20,7 @@ import {
   toPublicProfilePayload,
 } from './community';
 import { db } from './firebase';
+import { normalizeRatingSystem, normalizeSkillRating } from './profileOptions';
 import { mergeLimits, toDateStr } from './restring';
 import { applyTheme } from './theme';
 import type {
@@ -177,10 +178,14 @@ export function startPlayersSync(): void {
       publicPlayers.set(
         snap.docs.map((d) => {
           const data = d.data() as Partial<PublicPlayerProfile>;
+          const rawSystem = normalizeRatingSystem(data.ratingSystem);
+          const skillRating = normalizeSkillRating(rawSystem, data.skillRating);
           return {
             id: d.id,
             displayName: data.displayName ?? 'Player',
             playStyle: data.playStyle ?? '',
+            ratingSystem: skillRating ? rawSystem : null,
+            skillRating,
             racquets: Array.isArray(data.racquets) ? data.racquets : [],
             updatedAt: data.updatedAt ?? 0,
           };
@@ -244,6 +249,8 @@ export function startSync(userId: string, fallbackName: string, email: string): 
       doc(db, 'users', userId),
       (snap) => {
         const d = snap.data() as Partial<Profile> | undefined;
+        const rawSystem = normalizeRatingSystem(d?.ratingSystem);
+        const skillRating = normalizeSkillRating(rawSystem, d?.skillRating);
         profile.set({
           name: d?.name ?? fallbackName,
           email: d?.email ?? email,
@@ -252,6 +259,8 @@ export function startSync(userId: string, fallbackName: string, email: string): 
           customLimits: d?.customLimits,
           shareSetup: Boolean(d?.shareSetup),
           playStyle: d?.playStyle ?? '',
+          ratingSystem: skillRating ? rawSystem : null,
+          skillRating,
           createdAt: d?.createdAt ?? 0,
         });
         mark('profile');
@@ -300,7 +309,9 @@ export function saveProfile(patch: Partial<Profile>): void {
   // Show the change at once; the listener restores the stored value if the write is rejected.
   profile.update((p) => (p ? { ...p, ...patch } : p));
   setDoc(doc(db, 'users', uid()), data, { merge: true }).catch(fail);
-  if ('name' in patch || 'playStyle' in patch) markPublicDirty();
+  if ('name' in patch || 'playStyle' in patch || 'ratingSystem' in patch || 'skillRating' in patch) {
+    markPublicDirty();
+  }
 }
 
 export function setShareSetup(enabled: boolean): void {

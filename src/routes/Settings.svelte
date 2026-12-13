@@ -19,25 +19,47 @@
     downloadTextFile,
     exportStamp,
   } from '../lib/export';
+  import {
+    PLAY_STYLES,
+    isValidPlayStyle,
+    normalizePlayStyle,
+    normalizeRatingSystem,
+    normalizeSkillRating,
+    ratingOptionsFor,
+  } from '../lib/profileOptions';
   import { go } from '../lib/router';
   import { DEFAULT_LIMITS, STRING_TYPES } from '../lib/stringTypes';
   import { getStoredTheme } from '../lib/theme';
-  import type { Limits, StringType, Theme, Unit } from '../lib/types';
+  import type { Limits, RatingSystem, StringType, Theme, Unit } from '../lib/types';
   import { APP_VERSION } from '../lib/version';
 
   let name = $state($profile?.name ?? '');
-  let playStyle = $state($profile?.playStyle ?? '');
+  let playStyle = $state(normalizePlayStyle($profile?.playStyle));
+  let ratingSystem = $state<RatingSystem | ''>(
+    normalizeSkillRating($profile?.ratingSystem, $profile?.skillRating) && $profile?.ratingSystem
+      ? $profile.ratingSystem
+      : '',
+  );
+  let skillRating = $state(normalizeSkillRating($profile?.ratingSystem, $profile?.skillRating));
   let profileDirty = $state(false);
   let draft = $state<Limits>(structuredClone($limits));
   let limitsDirty = $state(false);
 
   const activeTheme = $derived<Theme>($profile?.theme ?? getStoredTheme());
   const isSharing = $derived(Boolean($profile?.shareSetup));
+  const legacyPlayStyle = $derived(
+    $profile?.playStyle && !isValidPlayStyle($profile.playStyle) ? $profile.playStyle : '',
+  );
+  const ratingOptions = $derived(ratingSystem ? ratingOptionsFor(ratingSystem) : []);
 
   $effect(() => {
     if (!profileDirty && $profile) {
       name = $profile.name;
-      playStyle = $profile.playStyle ?? '';
+      playStyle = normalizePlayStyle($profile.playStyle);
+      const sys = normalizeRatingSystem($profile.ratingSystem);
+      const val = normalizeSkillRating(sys, $profile.skillRating);
+      ratingSystem = val && sys ? sys : '';
+      skillRating = val;
     }
   });
 
@@ -45,10 +67,32 @@
     if (!limitsDirty) draft = structuredClone($limits);
   });
 
+  function selectRatingSystem(next: RatingSystem | '') {
+    if (ratingSystem === next) return;
+    ratingSystem = next;
+    skillRating =
+      next && next === $profile?.ratingSystem
+        ? normalizeSkillRating(next, $profile.skillRating)
+        : '';
+    profileDirty = true;
+  }
+
   function savePlayerProfile(e: Event) {
     e.preventDefault();
     if (!name.trim()) return;
-    saveProfile({ name: name.trim(), playStyle: playStyle.trim() });
+    const validStyle = normalizePlayStyle(playStyle);
+    const validSystem = normalizeRatingSystem(ratingSystem);
+    const validRating = normalizeSkillRating(validSystem, skillRating);
+    if (validSystem && !validRating) {
+      say(`Select your ${validSystem.toUpperCase()} level or choose None`);
+      return;
+    }
+    saveProfile({
+      name: name.trim(),
+      playStyle: validStyle,
+      ratingSystem: validRating ? validSystem : null,
+      skillRating: validRating,
+    });
     profileDirty = false;
     say('Profile updated');
   }
@@ -137,20 +181,57 @@
     </label>
     <label>
       Play style (optional)
-      <input
-        bind:value={playStyle}
-        oninput={() => (profileDirty = true)}
-        placeholder="e.g. All-court · 4.0 NTRP"
-        maxlength="80"
-      />
+      <select bind:value={playStyle} onchange={() => (profileDirty = true)}>
+        <option value="">Not set</option>
+        {#each PLAY_STYLES as style (style)}
+          <option value={style}>{style}</option>
+        {/each}
+      </select>
     </label>
+    {#if legacyPlayStyle && !playStyle}
+      <p class="field-hint">
+        Previous style “{legacyPlayStyle}” is outside the preset list. Pick one from the dropdown to replace it.
+      </p>
+    {/if}
+
+    <div class="field-group">
+      <div class="field-label">Skill rating (optional)</div>
+      <div class="segment cols-3" role="group" aria-label="Skill rating system">
+        <button type="button" class:on={ratingSystem === ''} onclick={() => selectRatingSystem('')}>
+          None
+        </button>
+        <button type="button" class:on={ratingSystem === 'ntrp'} onclick={() => selectRatingSystem('ntrp')}>
+          NTRP
+        </button>
+        <button type="button" class:on={ratingSystem === 'utr'} onclick={() => selectRatingSystem('utr')}>
+          UTR
+        </button>
+      </div>
+      {#if ratingSystem}
+        <label style="margin-top:0.6rem">
+          {ratingSystem.toUpperCase()} level
+          <select bind:value={skillRating} onchange={() => (profileDirty = true)} required>
+            <option value="">Select {ratingSystem.toUpperCase()} level</option>
+            {#each ratingOptions as opt (opt.value)}
+              <option value={opt.value}>{opt.label}</option>
+            {/each}
+          </select>
+        </label>
+        <p class="field-hint">
+          {ratingSystem === 'ntrp'
+            ? 'Self-rated scale (1.5–7.0), widely used in recreational & club play.'
+            : 'Match-based global rating (1.0–16.0), used in leagues & tournaments.'}
+        </p>
+      {/if}
+    </div>
+
     <button class="primary block" style="margin-top:0.9rem">Save profile</button>
   </form>
 
   <section class="card">
     <h2>Community sharing</h2>
     <p class="muted" style="font-size:0.84rem;margin-bottom:0.75rem">
-      Let other signed-in players view your display name, play style, racquets, active strings, tension, gauge, and string notes on the Players tab. Your email, playtime, string history, and costs are never shared.
+      Let other signed-in players view your display name, play style, skill rating, racquets, active strings, tension, gauge, and string notes on the Players tab. Your email, playtime, string history, and costs are never shared.
     </p>
     <div class="segment" role="group" aria-label="Share setup on Players tab">
       <button type="button" class:on={!isSharing} onclick={() => changeSharing(false)}>

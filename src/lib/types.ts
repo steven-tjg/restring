@@ -2,6 +2,7 @@ export type StringType = 'poly' | 'syngut' | 'multi' | 'natural';
 export type Setup = 'full' | 'hybrid';
 export type Unit = 'kg' | 'lb';
 export type Theme = 'system' | 'light' | 'dark';
+export type RatingSystem = 'ntrp' | 'utr';
 /** `cut` is current. `retired` and `broken` exist only on strings saved before the Cut flow. */
 export type JobStatus = 'active' | 'cut' | 'retired' | 'broken';
 export type CutReason = 'worn' | 'tension' | 'broke' | 'change';
@@ -21,6 +22,8 @@ export interface Profile {
   customLimits?: Partial<Limits>;
   shareSetup?: boolean;
   playStyle?: string;
+  ratingSystem?: RatingSystem | null;
+  skillRating?: string;
   createdAt: number;
 }
 
@@ -54,6 +57,8 @@ export interface PublicPlayerProfile {
   id: string;
   displayName: string;
   playStyle: string;
+  ratingSystem: RatingSystem | null;
+  skillRating: string;
   racquets: PublicRacquetSetup[];
   updatedAt: number;
 }
