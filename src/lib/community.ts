@@ -1,7 +1,7 @@
 import { writable } from 'svelte/store';
 import { racquetTitle, stringNames, stringTypeOf } from './catalog';
 import { formatSkillRating, normalizeRatingSystem, normalizeSkillRating } from './profileOptions';
-import { convertTension, formatTension } from './restring';
+import { convertTension, formatGauge, formatTension, resolveGauges } from './restring';
 import { typeShort } from './stringTypes';
 import type {
   Profile,
@@ -32,6 +32,8 @@ export const pendingSetupPrefill = writable<PendingSetupPrefill | null>(null);
 
 function sanitizeStringJob(job: StringJob): PublicStringSetup {
   const names = stringNames(job);
+  const gauges = resolveGauges(job);
+  const gaugeSummary = formatGauge(job);
   return {
     setup: job.setup,
     mainsType: job.mainsType,
@@ -42,7 +44,9 @@ function sanitizeStringJob(job: StringJob): PublicStringSetup {
     crossesModel: job.crossesModel ?? '',
     mainsName: names.mains,
     crossesName: job.setup === 'hybrid' ? names.crosses : names.mains,
-    gauge: job.gauge ?? '',
+    gauge: gaugeSummary === '–' ? '' : gaugeSummary,
+    gaugeMain: gauges.main,
+    gaugeCross: gauges.cross,
     tensionMain: job.tensionMain ?? null,
     tensionCross: job.tensionCross ?? null,
     unit: job.unit,
@@ -166,6 +170,8 @@ function racquetMatchesQuery(r: PublicRacquetSetup, q: string): boolean {
     r.string ? publicStringNames(r.string).mains : '',
     r.string && r.string.setup === 'hybrid' ? publicStringNames(r.string).crosses : '',
     r.string?.gauge ?? '',
+    r.string?.gaugeMain ?? '',
+    r.string?.gaugeCross ?? '',
     r.string?.notes ?? '',
   ]
     .join(' ')

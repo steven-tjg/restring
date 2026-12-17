@@ -11,13 +11,16 @@ import {
   evaluateHistoryJob,
   fmtHours,
   formatAltTension,
+  formatGauge,
   formatRelativeDay,
   formatShortDate,
   formatTension,
   jobLimit,
   reasonTone,
+  resolveGauges,
   shiftDateStr,
   statusFor,
+  summarizeGauge,
   toDateStr,
   weeklyMinutesAll,
 } from './restring';
@@ -267,5 +270,39 @@ describe('QoL helpers', () => {
   it('weeklyMinutesAll sums sessions within the last 7 days only', () => {
     const list = [session(0, 90), session(6, 60), session(7, 120), session(20, 60)];
     expect(weeklyMinutesAll(list, NOW)).toBe(150);
+  });
+});
+
+describe('gauge helpers', () => {
+  it('resolveGauges falls back to legacy gauge when per-side fields are absent', () => {
+    expect(resolveGauges({ setup: 'full', gauge: '1.25 mm' })).toEqual({
+      main: '1.25 mm',
+      cross: '1.25 mm',
+    });
+    expect(resolveGauges({ setup: 'hybrid', gauge: '1.25 mm' })).toEqual({
+      main: '1.25 mm',
+      cross: '1.25 mm',
+    });
+    expect(
+      resolveGauges({ setup: 'hybrid', gauge: '1.25 / 1.20 mm', gaugeMain: '1.25 mm', gaugeCross: '1.20 mm' }),
+    ).toEqual({ main: '1.25 mm', cross: '1.20 mm' });
+  });
+
+  it('summarizeGauge and formatGauge handle full, hybrid, partial, and legacy values', () => {
+    expect(summarizeGauge('full', '1.25 mm', '1.20 mm')).toBe('1.25 mm');
+    expect(summarizeGauge('hybrid', '1.25 mm', '1.25 mm')).toBe('1.25 mm');
+    expect(summarizeGauge('hybrid', '1.25 mm', '1.20 mm')).toBe('1.25 / 1.20 mm');
+    expect(summarizeGauge('hybrid', '1.25 mm', '16L')).toBe('1.25 mm / 16L');
+    expect(summarizeGauge('hybrid', '1.25 mm', '')).toBe('1.25 mm / –');
+    expect(summarizeGauge('full', '', '')).toBe('');
+
+    expect(formatGauge({ setup: 'full', gauge: '' })).toBe('–');
+    expect(formatGauge({ setup: 'full', gauge: '16L' })).toBe('16L');
+    expect(
+      formatGauge({ setup: 'hybrid', gauge: '', gaugeMain: '1.25 mm', gaugeCross: '1.23 mm' }),
+    ).toBe('1.25 / 1.23 mm');
+    expect(
+      formatGauge({ setup: 'hybrid', gauge: '1.25 mm', gaugeMain: '', gaugeCross: '' }),
+    ).toBe('–');
   });
 });

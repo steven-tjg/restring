@@ -6,6 +6,7 @@
     compareByUrgency,
     evaluate,
     fmtHours,
+    formatGauge,
     formatRelativeDay,
     formatTension,
     jobLabel,
@@ -241,8 +242,8 @@
                 {#if job.tensionMain || job.tensionCross}
                   <span>· {formatTension(job)}</span>
                 {/if}
-                {#if job.gauge}
-                  <span>· {job.gauge}</span>
+                {#if formatGauge(job) !== '–'}
+                  <span>· {formatGauge(job)}</span>
                 {/if}
               </div>
               <div class="bag-spec-line" style="color:var(--ink-2)">

@@ -214,183 +214,279 @@ export const RACQUET_CATALOG: Record<string, string[]> = Object.fromEntries(
   ]),
 );
 
+export const STRINGER_OPTIONS = ['Bandung Sports', 'BWE'] as const;
+
 export interface StringModel {
   model: string;
   type: StringType;
+  gauges: string[];
 }
 
-const of = (type: StringType, ...models: string[]): StringModel[] => models.map((model) => ({ model, type }));
+const s = (type: StringType, model: string, ...gauges: string[]): StringModel => ({
+  model,
+  type,
+  gauges,
+});
 
 /**
  * Strings by brand, compiled from retailer catalogs (Tennis Warehouse, Tennis Express and
- * brand sites). Each model carries its type so the type never needs picking. Add new
- * models here; values are stored as plain text, so adding never breaks saved data.
+ * brand sites). Each model carries its type and available metric gauges so neither needs
+ * guessing. Add new models here; values are stored as plain text, so adding never breaks saved data.
  */
 const STRING_BASE: Record<string, StringModel[]> = {
-  Restring: of('poly', 'Zero', 'Sync', 'Slap', 'Vivo'),
+  Restring: [
+    s('poly', 'Zero', '1.23 mm', '1.28 mm'),
+    s('poly', 'Sync', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Slap', '1.23 mm', '1.28 mm'),
+    s('poly', 'Vivo', '1.23 mm', '1.28 mm'),
+  ],
   Luxilon: [
-    ...of(
-      'poly',
-      'ALU Power',
-      'ALU Power Rough',
-      'ALU Power Soft',
-      'ALU Power Spin',
-      'ALU Power Vibe',
-      '4G',
-      '4G Soft',
-      '4G Rough',
-      'Element',
-      'Element Rough',
-      'Savage',
-      'Adrenaline',
-      'Big Banger Original',
-      'Eco Power',
-      'Eco Rough',
-      'Eco Spin',
-    ),
-    ...of('natural', 'Natural Gut'),
+    s('poly', 'ALU Power', '1.10 mm', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'ALU Power Rough', '1.25 mm', '1.30 mm'),
+    s('poly', 'ALU Power Soft', '1.25 mm'),
+    s('poly', 'ALU Power Spin', '1.27 mm'),
+    s('poly', 'ALU Power Vibe', '1.25 mm'),
+    s('poly', '4G', '1.20 mm', '1.25 mm', '1.30 mm', '1.41 mm'),
+    s('poly', '4G Soft', '1.25 mm'),
+    s('poly', '4G Rough', '1.25 mm'),
+    s('poly', 'Element', '1.25 mm', '1.30 mm'),
+    s('poly', 'Element Rough', '1.30 mm'),
+    s('poly', 'Savage', '1.27 mm'),
+    s('poly', 'Adrenaline', '1.25 mm', '1.30 mm'),
+    s('poly', 'Big Banger Original', '1.30 mm'),
+    s('poly', 'Eco Power', '1.25 mm'),
+    s('poly', 'Eco Rough', '1.25 mm'),
+    s('poly', 'Eco Spin', '1.25 mm'),
+    s('natural', 'Natural Gut', '1.20 mm', '1.25 mm', '1.30 mm'),
   ],
   Babolat: [
-    ...of(
-      'poly',
-      'RPM Blast',
-      'RPM Blast Rough',
-      'RPM Soft',
-      'RPM Rough',
-      'RPM Hurricane',
-      'RPM Power',
-      'RPM Team',
-    ),
-    ...of('multi', 'Xcel', 'Xcel Power', 'Origin', 'Addixion', 'Xalt'),
-    ...of('syngut', 'Syn Gut'),
-    ...of('natural', 'VS Touch', 'Touch Tonic'),
+    s('poly', 'RPM Blast', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'RPM Blast Rough', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'RPM Soft', '1.25 mm', '1.30 mm'),
+    s('poly', 'RPM Rough', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'RPM Hurricane', '1.25 mm', '1.30 mm'),
+    s('poly', 'RPM Power', '1.25 mm', '1.30 mm'),
+    s('poly', 'RPM Team', '1.25 mm', '1.30 mm'),
+    s('multi', 'Xcel', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Xcel Power', '1.25 mm', '1.30 mm'),
+    s('multi', 'Origin', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Addixion', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Xalt', '1.25 mm', '1.30 mm'),
+    s('syngut', 'Syn Gut', '1.25 mm', '1.30 mm'),
+    s('natural', 'VS Touch', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('natural', 'Touch Tonic', '1.30 mm', '1.35 mm', '1.40 mm'),
   ],
   Wilson: [
-    ...of('poly', 'Revolve', 'Revolve Spin'),
-    ...of('multi', 'NXT', 'NXT Control', 'NXT Power', 'NXT Soft', 'Sensation'),
-    ...of('syngut', 'Synthetic Gut', 'Synthetic Gut Power'),
-    ...of('natural', 'Natural Gut'),
+    s('poly', 'Revolve', '1.15 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Revolve Spin', '1.25 mm', '1.30 mm'),
+    s('multi', 'NXT', '1.24 mm', '1.30 mm'),
+    s('multi', 'NXT Control', '1.32 mm'),
+    s('multi', 'NXT Power', '1.21 mm', '1.26 mm', '1.30 mm'),
+    s('multi', 'NXT Soft', '1.30 mm'),
+    s('multi', 'Sensation', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('syngut', 'Synthetic Gut', '1.25 mm', '1.30 mm', '1.40 mm'),
+    s('syngut', 'Synthetic Gut Power', '1.25 mm', '1.30 mm'),
+    s('natural', 'Natural Gut', '1.25 mm', '1.30 mm', '1.35 mm'),
   ],
   Head: [
-    ...of(
-      'poly',
-      'Hawk',
-      'Hawk Touch',
-      'Hawk Touch Rough',
-      'Hawk Power',
-      'Hawk Tour rPET',
-      'Lynx',
-      'Lynx Tour',
-      'Lynx Power',
-      'Lynx Touch',
-      'Sonic Pro',
-      'Sonic Pro Edge',
-      'Sonic Pro Tour rPET',
-    ),
-    ...of('multi', 'RIP Control', 'Velocity MLT', 'Reflex MLT'),
-    ...of('syngut', 'FiberGel Power'),
+    s('poly', 'Hawk', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hawk Touch', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hawk Touch Rough', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hawk Power', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hawk Tour rPET', '1.25 mm', '1.30 mm'),
+    s('poly', 'Lynx', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Lynx Tour', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Lynx Power', '1.25 mm', '1.30 mm'),
+    s('poly', 'Lynx Touch', '1.25 mm', '1.30 mm'),
+    s('poly', 'Sonic Pro', '1.25 mm', '1.30 mm'),
+    s('poly', 'Sonic Pro Edge', '1.25 mm', '1.30 mm'),
+    s('poly', 'Sonic Pro Tour rPET', '1.25 mm', '1.30 mm'),
+    s('multi', 'RIP Control', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('multi', 'Velocity MLT', '1.25 mm', '1.30 mm'),
+    s('multi', 'Reflex MLT', '1.25 mm', '1.30 mm', '1.35 mm', '1.40 mm'),
+    s('syngut', 'FiberGel Power', '1.30 mm'),
   ],
   Tecnifibre: [
-    ...of(
-      'poly',
-      'Razor Code',
-      'Razor Code Carbon',
-      'Razor Soft',
-      'Razor Spin',
-      'Black Code',
-      'Black Code 4S',
-      'Pro Red Code',
-      'Ice Code',
-      'Ruff Code',
-      '4S',
-      'Tecni Spin',
-      'Tecni Power',
-      'Tecni Fuse',
-    ),
-    ...of('multi', 'X-One Biphase', 'NRG2', 'Triax', 'TGV', 'XR3', 'Multifeel'),
-    ...of('syngut', 'Synthetic Gut', 'Duramix'),
+    s('poly', 'Razor Code', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Razor Code Carbon', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Razor Soft', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Razor Spin', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Black Code', '1.18 mm', '1.24 mm', '1.28 mm', '1.32 mm'),
+    s('poly', 'Black Code 4S', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Pro Red Code', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Ice Code', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Ruff Code', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', '4S', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tecni Spin', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tecni Power', '1.24 mm'),
+    s('poly', 'Tecni Fuse', '1.24 mm', '1.28 mm'),
+    s('multi', 'X-One Biphase', '1.18 mm', '1.24 mm', '1.30 mm', '1.34 mm'),
+    s('multi', 'NRG2', '1.18 mm', '1.24 mm', '1.32 mm'),
+    s('multi', 'Triax', '1.28 mm', '1.33 mm', '1.38 mm'),
+    s('multi', 'TGV', '1.25 mm', '1.30 mm', '1.35 mm', '1.40 mm'),
+    s('multi', 'XR3', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Multifeel', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('syngut', 'Synthetic Gut', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('syngut', 'Duramix', '1.25 mm', '1.30 mm', '1.35 mm'),
   ],
   Solinco: [
-    ...of(
-      'poly',
-      'Hyper-G',
-      'Hyper-G Soft',
-      'Hyper-G Round',
-      'Tour Bite',
-      'Tour Bite Soft',
-      'Tour Bite Diamond Rough',
-      'Confidential',
-      'Revolution',
-      'Barb Wire',
-      'Mach-10',
-      'Outlast',
-    ),
-    ...of('multi', 'Vanquish', 'X-Natural'),
-    ...of('syngut', 'Pro Stacked'),
+    s('poly', 'Hyper-G', '1.05 mm', '1.10 mm', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hyper-G Soft', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hyper-G Round', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tour Bite', '1.05 mm', '1.10 mm', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Tour Bite Soft', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tour Bite Diamond Rough', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Confidential', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Revolution', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Barb Wire', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Mach-10', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Outlast', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('multi', 'Vanquish', '1.20 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'X-Natural', '1.20 mm', '1.30 mm', '1.35 mm'),
+    s('syngut', 'Pro Stacked', '1.20 mm', '1.30 mm', '1.35 mm'),
   ],
   Yonex: [
-    ...of(
-      'poly',
-      'Poly Tour Pro',
-      'Poly Tour Strike',
-      'Poly Tour Spin',
-      'Poly Tour Rev',
-      'Poly Tour Fire',
-      'Poly Tour Drive',
-      'Poly Tour Tough',
-      'Poly Tour Air',
-      'Poly Tour Force',
-    ),
-    ...of('multi', 'Rexis Comfort', 'Rexis Activate'),
-    ...of('syngut', 'Dynawire'),
+    s('poly', 'Poly Tour Pro', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Poly Tour Strike', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Poly Tour Spin', '1.20 mm', '1.25 mm'),
+    s('poly', 'Poly Tour Rev', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Poly Tour Fire', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Poly Tour Drive', '1.25 mm'),
+    s('poly', 'Poly Tour Tough', '1.25 mm'),
+    s('poly', 'Poly Tour Air', '1.25 mm'),
+    s('poly', 'Poly Tour Force', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('multi', 'Rexis Comfort', '1.25 mm', '1.30 mm'),
+    s('multi', 'Rexis Activate', '1.25 mm', '1.30 mm'),
+    s('syngut', 'Dynawire', '1.25 mm', '1.30 mm'),
   ],
-  Toroline: of(
-    'poly',
-    'O-Toro',
-    'O-Toro Tour',
-    'O-Toro Spin',
-    'Wasabi X',
-    'K-Pop',
-    'K-Pop Spin',
-    'Caviar',
-    'Enso Pro',
-    'Truffle X',
-    'Absolute',
-    'A5',
-  ),
-  Grapplesnake: of('poly', 'Alpha', 'Tour M8', 'Tour Sniper', 'Tour Mako', 'Irukandji 2.0', 'GameChanger'),
-  Kirschbaum: of(
-    'poly',
-    'Max Power',
-    'Max Power Rough',
-    'Pro Line II',
-    'Pro Line Rough',
-    'Pro Line Evolution',
-    'Xplosive Speed',
-    'Super Smash',
-    'Black Shark',
-    'Competition',
-  ),
+  Toroline: [
+    s('poly', 'O-Toro', '1.23 mm'),
+    s('poly', 'O-Toro Tour', '1.15 mm', '1.20 mm', '1.23 mm'),
+    s('poly', 'O-Toro Spin', '1.23 mm'),
+    s('poly', 'Wasabi X', '1.23 mm'),
+    s('poly', 'K-Pop', '1.23 mm', '1.24 mm'),
+    s('poly', 'K-Pop Spin', '1.23 mm'),
+    s('poly', 'Caviar', '1.16 mm', '1.20 mm', '1.24 mm'),
+    s('poly', 'Enso Pro', '1.24 mm', '1.25 mm'),
+    s('poly', 'Truffle X', '1.30 mm'),
+    s('poly', 'Absolute', '1.20 mm'),
+    s('poly', 'A5', '1.20 mm', '1.23 mm', '1.25 mm'),
+  ],
+  Grapplesnake: [
+    s('poly', 'Alpha', '1.25 mm'),
+    s('poly', 'Tour M8', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tour Sniper', '1.25 mm', '1.30 mm'),
+    s('poly', 'Tour Mako', '1.25 mm'),
+    s('poly', 'Irukandji 2.0', '0.90 x 1.45 mm'),
+    s('poly', 'GameChanger', '1.20 mm'),
+  ],
+  Kirschbaum: [
+    s('poly', 'Max Power', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Max Power Rough', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Pro Line II', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Pro Line Rough', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Pro Line Evolution', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Xplosive Speed', '1.13 mm', '1.18 mm', '1.23 mm', '1.28 mm', '1.33 mm'),
+    s('poly', 'Super Smash', '1.20 mm', '1.23 mm', '1.25 mm', '1.28 mm', '1.30 mm'),
+    s('poly', 'Black Shark', '1.25 mm', '1.30 mm'),
+    s('poly', 'Competition', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+  ],
 };
 
 const STRING_EXTRA: Record<string, StringModel[]> = {
-  Luxilon: of('poly', 'Timo', 'M2 Pro'),
-  Babolat: [...of('poly', 'Pro Hurricane Tour', 'Pro Hurricane'), ...of('multi', 'Tonic + Ball Feel', 'Syntec Pro', 'Syntec Team')],
-  Wilson: [...of('poly', 'Revolve Twist', 'Duraspin'), ...of('multi', 'Sensation Plus', 'NXT Tour', 'Stamina Power', 'Stamina Spin')],
-  Head: [...of('poly', 'Hawk Rough', 'Hawk Tour'), ...of('multi', 'Intellitour'), ...of('syngut', 'Synthetic Gut PPS')],
-  Tecnifibre: [...of('multi', 'NRG2 SPL'), ...of('syngut', 'Duramix HD'), ...of('natural', 'Natural Gut')],
-  Yonex: of('multi', 'Rexis Speed', 'Rexis Feel', 'Multi Sensa'),
-  Kirschbaum: of('poly', 'Spiky Shape'),
-  Prince: [...of('multi', 'Premier Touch', 'Premier Control', 'Premier Power'), ...of('syngut', 'Synthetic Gut Duraflex', 'Synthetic Gut Original', 'Lightning XX'), ...of('poly', 'Beast XP')],
-  Gamma: [...of('poly', 'Moto', 'Zo Verve', 'Zo Power', 'Ocho'), ...of('multi', 'Live Wire Professional'), ...of('syngut', 'Live Wire XP')],
-  Diadem: of('poly', 'Solstice Power', 'Solstice Black', 'Solstice Black Rough', 'Elevate', 'Rise'),
-  'Weiss CANNON': of('poly', 'Ultra Cable', 'Silverstring'),
-  'Signum Pro': of('poly', 'Poly Plasma', 'Poly Plasma Pure', 'Hexonic'),
-  Isospeed: of('poly', 'Baseline', 'Baseline Rough', 'Cream', 'Professional'),
-  Ashaway: [...of('poly', 'MonoGut ZX'), ...of('multi', 'Crossfire ZX')],
-  Volkl: of('poly', 'Cyclone', 'Cyclone Tour'),
-  Dunlop: of('multi', 'Explosive', 'Silk'),
-  "Pro's Pro": of('poly', 'Hexaspin Twist', 'Hexaspin'),
+  Luxilon: [
+    s('poly', 'Timo', '1.10 mm', '1.17 mm'),
+    s('poly', 'M2 Pro', '1.25 mm'),
+  ],
+  Babolat: [
+    s('poly', 'Pro Hurricane Tour', '1.25 mm', '1.30 mm'),
+    s('poly', 'Pro Hurricane', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Tonic + Ball Feel', '1.35 mm'),
+    s('multi', 'Syntec Pro', '1.25 mm', '1.30 mm'),
+    s('multi', 'Syntec Team', '1.25 mm', '1.30 mm'),
+  ],
+  Wilson: [
+    s('poly', 'Revolve Twist', '1.25 mm', '1.30 mm'),
+    s('poly', 'Duraspin', '1.35 mm'),
+    s('multi', 'Sensation Plus', '1.28 mm', '1.34 mm'),
+    s('multi', 'NXT Tour', '1.26 mm', '1.30 mm'),
+    s('multi', 'Stamina Power', '1.25 mm', '1.32 mm', '1.35 mm'),
+    s('multi', 'Stamina Spin', '1.25 mm', '1.32 mm', '1.35 mm'),
+  ],
+  Head: [
+    s('poly', 'Hawk Rough', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hawk Tour', '1.25 mm', '1.30 mm'),
+    s('multi', 'Intellitour', '1.25 mm', '1.30 mm'),
+    s('syngut', 'Synthetic Gut PPS', '1.15 mm', '1.25 mm', '1.30 mm'),
+  ],
+  Tecnifibre: [
+    s('multi', 'NRG2 SPL', '1.18 mm', '1.24 mm', '1.32 mm'),
+    s('syngut', 'Duramix HD', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('natural', 'Natural Gut', '1.25 mm', '1.30 mm'),
+  ],
+  Yonex: [
+    s('multi', 'Rexis Speed', '1.25 mm', '1.30 mm'),
+    s('multi', 'Rexis Feel', '1.25 mm', '1.30 mm'),
+    s('multi', 'Multi Sensa', '1.25 mm', '1.30 mm'),
+  ],
+  Kirschbaum: [
+    s('poly', 'Spiky Shape', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+  ],
+  Prince: [
+    s('multi', 'Premier Touch', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Premier Control', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('multi', 'Premier Power', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('syngut', 'Synthetic Gut Duraflex', '1.15 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('syngut', 'Synthetic Gut Original', '1.25 mm', '1.30 mm'),
+    s('syngut', 'Lightning XX', '1.25 mm', '1.30 mm'),
+    s('poly', 'Beast XP', '1.25 mm', '1.30 mm'),
+  ],
+  Gamma: [
+    s('poly', 'Moto', '1.14 mm', '1.24 mm', '1.29 mm'),
+    s('poly', 'Zo Verve', '1.25 mm', '1.32 mm'),
+    s('poly', 'Zo Power', '1.25 mm'),
+    s('poly', 'Ocho', '1.25 mm', '1.30 mm'),
+    s('multi', 'Live Wire Professional', '1.22 mm', '1.27 mm', '1.32 mm'),
+    s('syngut', 'Live Wire XP', '1.27 mm', '1.32 mm'),
+  ],
+  Diadem: [
+    s('poly', 'Solstice Power', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Solstice Black', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Solstice Black Rough', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Elevate', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Rise', '1.20 mm', '1.25 mm', '1.30 mm'),
+  ],
+  'Weiss CANNON': [
+    s('poly', 'Ultra Cable', '1.23 mm'),
+    s('poly', 'Silverstring', '1.20 mm', '1.25 mm'),
+  ],
+  'Signum Pro': [
+    s('poly', 'Poly Plasma', '1.18 mm', '1.23 mm', '1.28 mm', '1.33 mm'),
+    s('poly', 'Poly Plasma Pure', '1.18 mm', '1.23 mm', '1.28 mm'),
+    s('poly', 'Hexonic', '1.20 mm', '1.25 mm', '1.30 mm'),
+  ],
+  Isospeed: [
+    s('poly', 'Baseline', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Baseline Rough', '1.20 mm', '1.25 mm', '1.30 mm', '1.35 mm'),
+    s('poly', 'Cream', '1.23 mm', '1.28 mm'),
+    s('poly', 'Professional', '1.20 mm'),
+  ],
+  Ashaway: [
+    s('poly', 'MonoGut ZX', '1.22 mm', '1.27 mm'),
+    s('multi', 'Crossfire ZX', '1.22 mm', '1.25 mm', '1.27 mm'),
+  ],
+  Volkl: [
+    s('poly', 'Cyclone', '1.10 mm', '1.15 mm', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Cyclone Tour', '1.20 mm', '1.25 mm', '1.30 mm'),
+  ],
+  Dunlop: [
+    s('multi', 'Explosive', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('multi', 'Silk', '1.22 mm', '1.25 mm', '1.30 mm'),
+  ],
+  "Pro's Pro": [
+    s('poly', 'Hexaspin Twist', '1.20 mm', '1.25 mm', '1.30 mm'),
+    s('poly', 'Hexaspin', '1.20 mm', '1.25 mm', '1.30 mm'),
+  ],
 };
 
 export const STRING_CATALOG: Record<string, StringModel[]> = Object.fromEntries(
@@ -408,6 +504,19 @@ export const racquetModels = (brand: string): string[] =>
   [...(RACQUET_CATALOG[brand] ?? [])].sort((a, b) => a.localeCompare(b));
 export const stringBrands = (): string[] => Object.keys(STRING_CATALOG);
 export const stringModels = (brand: string): StringModel[] => STRING_CATALOG[brand] ?? [];
+
+/** String brands that offer at least one model in the given category (or all brands when empty). */
+export function stringBrandsForType(type?: StringType | ''): string[] {
+  if (!type) return stringBrands();
+  return stringBrands().filter((brand) => stringModels(brand).some((m) => m.type === type));
+}
+
+/** String models for a brand filtered by category and sorted alphabetically. */
+export function stringModelsForType(brand: string, type?: StringType | ''): StringModel[] {
+  const list = stringModels(brand);
+  const filtered = type ? list.filter((m) => m.type === type) : list;
+  return [...filtered].sort((a, b) => a.model.localeCompare(b.model));
+}
 
 export interface StringModelGroup {
   type: StringType;
@@ -429,6 +538,10 @@ export function stringModelsByType(brand: string): StringModelGroup[] {
 
 export function stringTypeOf(brand: string, model: string): StringType | null {
   return stringModels(brand).find((m) => m.model === model)?.type ?? null;
+}
+
+export function stringGauges(brand: string, model: string): string[] {
+  return stringModels(brand).find((m) => m.model === model)?.gauges ?? [];
 }
 
 /** Catalog list plus the saved value, so older free-text records still show in the select. */

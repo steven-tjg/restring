@@ -27,12 +27,15 @@ const jobs: StringJob[] = [
     crossesModel: 'NXT',
     mainsName: 'Luxilon ALU Power',
     crossesName: 'Wilson NXT',
-    gauge: '1.25 mm',
+    gauge: '1.25 / 1.30 mm',
+    gaugeMain: '1.25 mm',
+    gaugeCross: '1.30 mm',
     tensionMain: 52,
     tensionCross: 50,
     unit: 'lb',
     strungAt: '2026-06-01',
     cost: 30,
+    stringer: 'Bandung Sports',
     notes: 'Pre-stretched, "crisp" feel',
     playedMinutes: 150,
     status: 'cut',
@@ -71,7 +74,11 @@ describe('export builders', () => {
     const lines = csv.split('\r\n');
     expect(lines).toHaveLength(2);
     expect(lines[0]).toContain('Strung Date,Cut Date,Status,End Reason');
+    expect(lines[0]).toContain('Gauge,Mains Gauge,Crosses Gauge');
+    expect(lines[0]).toContain('Strung At,Notes');
     expect(lines[1]).toContain('Wilson Blade 98 16x19');
+    expect(lines[1]).toContain('1.25 / 1.30 mm,1.25 mm,1.30 mm');
+    expect(lines[1]).toContain('Bandung Sports');
     expect(lines[1]).toContain('Lost tension');
     expect(lines[1]).toContain('"Pre-stretched, ""crisp"" feel"');
   });

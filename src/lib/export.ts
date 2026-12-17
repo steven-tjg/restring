@@ -1,5 +1,5 @@
 import { racquetTitle, stringNames } from './catalog';
-import { endLabel, toDateStr } from './restring';
+import { endLabel, formatGauge, resolveGauges, toDateStr } from './restring';
 import type { Profile, Racquet, Session, StringJob } from './types';
 
 function csvCell(value: string | number | null | undefined): string {
@@ -49,16 +49,21 @@ export function buildStringJobsCsv(racquets: Racquet[], stringJobs: StringJob[])
     'Crosses',
     'Crosses Type',
     'Gauge',
+    'Mains Gauge',
+    'Crosses Gauge',
     'Mains Tension',
     'Crosses Tension',
     'Unit',
     'Played Hours',
     'Cost',
+    'Strung At',
     'Notes',
   ];
 
   const rows = stringJobs.map((j) => {
     const names = stringNames(j);
+    const gauges = resolveGauges(j);
+    const gaugeText = formatGauge(j);
     const hours = +(Math.max(0, j.playedMinutes) / 60).toFixed(2);
     return [
       j.strungAt,
@@ -71,12 +76,15 @@ export function buildStringJobsCsv(racquets: Racquet[], stringJobs: StringJob[])
       j.mainsType,
       j.setup === 'hybrid' ? names.crosses : '',
       j.setup === 'hybrid' ? j.crossesType : '',
-      j.gauge,
+      gaugeText === '–' ? '' : gaugeText,
+      gauges.main,
+      j.setup === 'hybrid' ? gauges.cross : '',
       j.tensionMain ?? '',
       j.tensionCross ?? '',
       j.unit,
       hours,
       j.cost ?? '',
+      j.stringer ?? '',
       j.notes ?? '',
     ];
   });

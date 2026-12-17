@@ -5,6 +5,7 @@
     endLabel,
     evaluateHistoryJob,
     fmtHours,
+    formatGauge,
     formatShortDate,
     formatTension,
     jobLabel,
@@ -237,8 +238,11 @@
           {#if job.tensionMain || job.tensionCross}
             <span class="spec-pill">{formatTension(job)}</span>
           {/if}
-          {#if job.gauge}
-            <span class="spec-pill">{job.gauge}</span>
+          {#if formatGauge(job) !== '–'}
+            <span class="spec-pill">{formatGauge(job)}</span>
+          {/if}
+          {#if job.stringer}
+            <span class="spec-pill">{job.stringer}</span>
           {/if}
           {#if summary.paceWeekly !== null}
             <span class="spec-pill">{summary.paceWeekly.toFixed(1)} h/wk</span>
@@ -284,8 +288,8 @@
               <div class="spec-v mono">{formatTension(job)}</div>
             </div>
             <div class="spec-cell">
-              <div class="spec-k">Gauge</div>
-              <div class="spec-v mono">{job.gauge || '–'}</div>
+              <div class="spec-k">{job.setup === 'hybrid' ? 'Gauge (M / X)' : 'Gauge'}</div>
+              <div class="spec-v mono">{formatGauge(job)}</div>
             </div>
             <div class="spec-cell">
               <div class="spec-k">Strung</div>
@@ -295,6 +299,12 @@
               <div class="spec-k">Cut</div>
               <div class="spec-v mono">{job.endedAt ? formatShortDate(job.endedAt) : '–'}</div>
             </div>
+            {#if job.stringer}
+              <div class="spec-cell">
+                <div class="spec-k">Strung at</div>
+                <div class="spec-v">{job.stringer}</div>
+              </div>
+            {/if}
             {#if job.cost}
               <div class="spec-cell">
                 <div class="spec-k">Cost</div>

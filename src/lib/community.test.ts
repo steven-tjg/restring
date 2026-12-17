@@ -83,7 +83,20 @@ describe('buildPublicProfile', () => {
       model: 'EZONE 98',
       activeStringJobId: null,
     });
-    const activeJob = makeJob({ id: 'j1', racquetId: 'r1', cost: 40, playedMinutes: 600 });
+    const activeJob = makeJob({
+      id: 'j1',
+      racquetId: 'r1',
+      setup: 'hybrid',
+      crossesBrand: 'Toroline',
+      crossesModel: 'Wasabi X',
+      crossesName: 'Toroline Wasabi X',
+      gauge: '1.25 / 1.23 mm',
+      gaugeMain: '1.25 mm',
+      gaugeCross: '1.23 mm',
+      cost: 40,
+      stringer: 'Bandung Sports',
+      playedMinutes: 600,
+    });
     const pastJob = makeJob({
       id: 'j2',
       racquetId: 'r2',
@@ -108,6 +121,9 @@ describe('buildPublicProfile', () => {
     expect(pub.updatedAt).toBe(123456);
     expect(pub.racquets).toHaveLength(2);
     expect(pub.racquets[0].string?.mainsName).toBe('Luxilon ALU Power');
+    expect(pub.racquets[0].string?.gauge).toBe('1.25 / 1.23 mm');
+    expect(pub.racquets[0].string?.gaugeMain).toBe('1.25 mm');
+    expect(pub.racquets[0].string?.gaugeCross).toBe('1.23 mm');
     expect(pub.racquets[0].string?.notes).toBe('Pre-stretched 10%');
     expect(pub.racquets[1].string).toBeNull();
 
@@ -117,6 +133,8 @@ describe('buildPublicProfile', () => {
     expect(json).not.toContain('cost');
     expect(json).not.toContain('playedMinutes');
     expect(json).not.toContain('email');
+    expect(json).not.toContain('stringer');
+    expect(json).not.toContain('Bandung Sports');
     expect('id' in payload).toBe(false);
     expect(pub.racquets[0].string?.mainsBrand).toBe('Luxilon');
   });

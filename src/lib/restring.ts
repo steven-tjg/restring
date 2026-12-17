@@ -44,6 +44,39 @@ export function formatTension(job: Pick<StringJob, 'tensionMain' | 'tensionCross
   return `${job.tensionMain ?? '–'} / ${job.tensionCross ?? '–'} ${job.unit}`;
 }
 
+export type GaugeSource = Pick<StringJob, 'setup' | 'gauge' | 'gaugeMain' | 'gaugeCross'>;
+
+/** Resolves effective mains/crosses gauge values, falling back to legacy `gauge`. */
+export function resolveGauges(job: GaugeSource): { main: string; cross: string } {
+  const main = (job.gaugeMain ?? job.gauge ?? '').trim();
+  const cross = job.setup === 'hybrid' ? (job.gaugeCross ?? job.gauge ?? '').trim() : main;
+  return { main, cross };
+}
+
+/** Summarizes mains/crosses gauges into a compact string, or empty string when unset. */
+export function summarizeGauge(setup: StringJob['setup'], gaugeMain: string, gaugeCross: string): string {
+  const main = gaugeMain.trim();
+  const cross = setup === 'hybrid' ? gaugeCross.trim() : main;
+  if (!main && !cross) return '';
+  if (setup === 'full' || main === cross) return main || cross;
+  if (main && cross) {
+    if (main.endsWith(' mm') && cross.endsWith(' mm')) {
+      return `${main.slice(0, -3)} / ${cross}`;
+    }
+    return `${main} / ${cross}`;
+  }
+  return main ? `${main} / –` : `– / ${cross}`;
+}
+
+/** Formatted gauge string, e.g. "1.25 mm", "1.25 / 1.20 mm", or "–" when unset. */
+export function formatGauge(job: GaugeSource): string {
+  if (job.gaugeMain !== undefined || job.gaugeCross !== undefined) {
+    const { main, cross } = resolveGauges(job);
+    return summarizeGauge(job.setup, main, cross) || '–';
+  }
+  return job.gauge?.trim() || '–';
+}
+
 const LB_PER_KG = 2.2046226218;
 
 /** Convert tension between lb and kg, rounded to the nearest 0.5. */
