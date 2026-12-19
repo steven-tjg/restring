@@ -38,6 +38,8 @@ export interface PublicStringSetup {
   mainsName: string;
   crossesName: string;
   gauge: string;
+  gaugeMain?: string;
+  gaugeCross?: string;
   tensionMain: number | null;
   tensionCross: number | null;
   unit: Unit;
@@ -86,11 +88,14 @@ export interface StringJob {
   mainsName: string;
   crossesName: string;
   gauge: string;
+  gaugeMain?: string;
+  gaugeCross?: string;
   tensionMain: number | null;
   tensionCross: number | null;
   unit: Unit;
   strungAt: string; // YYYY-MM-DD
   cost: number | null;
+  stringer?: string;
   notes?: string;
   playedMinutes: number;
   status: JobStatus;

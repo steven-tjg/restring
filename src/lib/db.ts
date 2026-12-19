@@ -397,7 +397,8 @@ export function addStringJob(data: NewStringJob): string {
 export type StringJobEdit = Pick<
   StringJob,
   | 'setup' | 'mainsType' | 'crossesType' | 'mainsBrand' | 'mainsModel' | 'crossesBrand' | 'crossesModel'
-  | 'mainsName' | 'crossesName' | 'gauge' | 'tensionMain' | 'tensionCross' | 'strungAt' | 'cost'
+  | 'mainsName' | 'crossesName' | 'gauge' | 'gaugeMain' | 'gaugeCross' | 'tensionMain' | 'tensionCross'
+  | 'strungAt' | 'cost' | 'stringer'
 > & {
   notes: string;
   endedAt?: string | null;

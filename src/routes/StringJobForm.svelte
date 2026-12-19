@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
+  import { STRINGER_OPTIONS, racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
   import { pendingSetupPrefill, publicStringNames } from '../lib/community';
   import { addStringJob, limits, profile, racquets, say, stringJobs, updateStringJob } from '../lib/db';
   import {
@@ -7,6 +7,8 @@
     convertTension,
     formatAltTension,
     formatTension,
+    resolveGauges,
+    summarizeGauge,
     toDateStr,
   } from '../lib/restring';
   import { back, go } from '../lib/router';
@@ -53,19 +55,22 @@
     return out;
   });
 
-  const GAUGES = ['1.20 mm', '1.25 mm', '1.30 mm', '16', '16L', '17'];
+  type StringerChoice = '' | (typeof STRINGER_OPTIONS)[number] | 'Other';
 
   let setup = $state<Setup>('full');
   let mainsBrand = $state('');
   let mainsModel = $state('');
+  let mainsGauge = $state('');
   let crossesBrand = $state('');
   let crossesModel = $state('');
-  let gauge = $state('');
+  let crossesGauge = $state('');
   let tensionMain = $state<number | null>(null);
   let tensionCross = $state<number | null>(null);
   let crossTouched = $state(false);
   let strungAt = $state(toDateStr(new Date()));
   let cost = $state<number | null>(null);
+  let stringerChoice = $state<StringerChoice>('');
+  let customStringer = $state('');
   let notes = $state('');
   let endedAt = $state('');
   let endReason = $state<CutReason | null>(null);
@@ -84,20 +89,48 @@
     | 'crossesBrand'
     | 'crossesModel'
     | 'gauge'
+    | 'gaugeMain'
+    | 'gaugeCross'
     | 'tensionMain'
     | 'tensionCross'
     | 'unit'
     | 'notes'
-  >;
+  > & { stringer?: string };
 
-  function applyFromJob(source: SetupSource, convertUnit: boolean, includeNotes = true): boolean {
+  function applyStringer(value?: string) {
+    const trimmed = value?.trim() ?? '';
+    if (!trimmed) {
+      stringerChoice = '';
+      customStringer = '';
+    } else if ((STRINGER_OPTIONS as readonly string[]).includes(trimmed)) {
+      stringerChoice = trimmed as (typeof STRINGER_OPTIONS)[number];
+      customStringer = '';
+    } else {
+      stringerChoice = 'Other';
+      customStringer = trimmed;
+    }
+  }
+
+  function resolvedStringer(): string {
+    return stringerChoice === 'Other' ? customStringer.trim() : stringerChoice;
+  }
+
+  function applyFromJob(
+    source: SetupSource,
+    convertUnit: boolean,
+    includeNotes = true,
+    includeStringer = false,
+  ): boolean {
     setup = source.setup;
     mainsBrand = source.mainsBrand ?? '';
     mainsModel = source.mainsModel ?? '';
     crossesBrand = source.crossesBrand ?? '';
     crossesModel = source.crossesModel ?? '';
-    gauge = source.gauge;
+    const gauges = resolveGauges(source);
+    mainsGauge = gauges.main;
+    crossesGauge = gauges.cross;
     notes = includeNotes ? (source.notes ?? '') : '';
+    if (includeStringer) applyStringer(source.stringer);
 
     const converted = convertUnit && source.unit !== unit;
     tensionMain =
@@ -117,7 +150,7 @@
   }
 
   function applyCopySource(source: StringJob, prefix?: string) {
-    const converted = applyFromJob(source, true, true);
+    const converted = applyFromJob(source, true, true, true);
     const n = stringNames(source);
     const tensionText = formatTension({ tensionMain, tensionCross, unit });
     const title = `${n.mains}${source.setup === 'hybrid' ? ` / ${n.crosses}` : ''} · ${tensionText}`;
@@ -151,12 +184,15 @@
     setup = 'full';
     mainsBrand = '';
     mainsModel = '';
+    mainsGauge = '';
     crossesBrand = '';
     crossesModel = '';
-    gauge = '';
+    crossesGauge = '';
     tensionMain = null;
     tensionCross = null;
     crossTouched = false;
+    stringerChoice = '';
+    customStringer = '';
     notes = '';
     copiedBanner = null;
   }
@@ -186,7 +222,7 @@
     const j = editJob;
     if (!j || filled) return;
     filled = true;
-    applyFromJob(j, false);
+    applyFromJob(j, false, true, true);
     strungAt = j.strungAt;
     cost = j.cost;
     endedAt = j.endedAt ?? '';
@@ -221,6 +257,11 @@
     const crossesType = stringTypeOf(cBrand, cModel);
     if (!mainsType || !crossesType) return;
 
+    const gMain = mainsGauge.trim();
+    const gCross = full ? gMain : crossesGauge.trim();
+    const gauge = summarizeGauge(setup, gMain, gCross);
+    const stringer = resolvedStringer();
+
     if (jobId) {
       updateStringJob(jobId, {
         setup,
@@ -232,11 +273,14 @@
         crossesModel: cModel,
         mainsName: `${mainsBrand} ${mainsModel}`,
         crossesName: `${cBrand} ${cModel}`,
-        gauge: gauge.trim(),
+        gauge,
+        gaugeMain: gMain,
+        gaugeCross: gCross,
         tensionMain: tensionMain || null,
         tensionCross: tensionCross || null,
         strungAt,
         cost: cost || null,
+        stringer,
         notes: notes.trim(),
         ...(isPastEdit
           ? {
@@ -261,12 +305,15 @@
       crossesModel: cModel,
       mainsName: `${mainsBrand} ${mainsModel}`,
       crossesName: `${cBrand} ${cModel}`,
-      gauge: gauge.trim(),
+      gauge,
+      gaugeMain: gMain,
+      gaugeCross: gCross,
       tensionMain: tensionMain || null,
       tensionCross: tensionCross || null,
       unit,
       strungAt,
       cost: cost || null,
+      stringer,
       notes: notes.trim(),
     });
     say('String installed');
@@ -342,19 +389,26 @@
           title={setup === 'hybrid' ? 'Mains' : 'String'}
           bind:brand={mainsBrand}
           bind:model={mainsModel}
+          bind:gauge={mainsGauge}
           limits={$limits}
         />
       </div>
 
       {#if setup === 'hybrid'}
         <div class="card">
-          <StringPicker title="Crosses" bind:brand={crossesBrand} bind:model={crossesModel} limits={$limits} />
+          <StringPicker
+            title="Crosses"
+            bind:brand={crossesBrand}
+            bind:model={crossesModel}
+            bind:gauge={crossesGauge}
+            limits={$limits}
+          />
         </div>
       {/if}
 
       <div class="card">
         <div class="row between" style="margin-bottom:0.35rem">
-          <h2 style="margin:0">Tension & Gauge ({unit})</h2>
+          <h2 style="margin:0">Tension ({unit})</h2>
           {#if tensionMain && tensionMain > 0}
             <div class="row" style="gap:0.35rem">
               <button
@@ -403,21 +457,6 @@
         {#if altTensionHint}
           <div class="tension-hint mono">{altTensionHint}</div>
         {/if}
-
-        <div class="eyebrow-label" style="margin-top:0.95rem">Gauge</div>
-        <div class="chips" style="margin:0.45rem 0 0.55rem">
-          {#each GAUGES as g (g)}
-            <button
-              type="button"
-              class="chip"
-              class:on={gauge === g}
-              onclick={() => (gauge = gauge === g ? '' : g)}
-            >
-              {g}
-            </button>
-          {/each}
-        </div>
-        <input aria-label="Gauge" bind:value={gauge} placeholder="e.g. 1.25 mm or 16L" />
       </div>
 
       <div class="card">
@@ -426,11 +465,45 @@
           <label class="grow">Date strung<input type="date" bind:value={strungAt} max={today} required /></label>
           <label class="grow">Cost (optional)<input type="number" inputmode="decimal" min="0" step="any" bind:value={cost} /></label>
         </div>
+
+        <div class="eyebrow-label" style="margin-top:0.95rem">Strung at (optional)</div>
+        <div class="chips" style="margin-top:0.45rem">
+          {#each STRINGER_OPTIONS as opt (opt)}
+            <button
+              type="button"
+              class="chip"
+              class:on={stringerChoice === opt}
+              onclick={() => (stringerChoice = stringerChoice === opt ? '' : opt)}
+            >
+              {opt}
+            </button>
+          {/each}
+          <button
+            type="button"
+            class="chip"
+            class:on={stringerChoice === 'Other'}
+            onclick={() => (stringerChoice = stringerChoice === 'Other' ? '' : 'Other')}
+          >
+            Other
+          </button>
+        </div>
+        {#if stringerChoice === 'Other'}
+          <label>
+            Stringer / shop name
+            <input
+              bind:value={customStringer}
+              placeholder="e.g. Local pro shop, Self-strung"
+              maxlength="60"
+              required
+            />
+          </label>
+        {/if}
+
         <label>
           Notes (optional)
           <input
             bind:value={notes}
-            placeholder="e.g. Pre-stretched, stringer name, feel"
+            placeholder="e.g. Pre-stretched, feel, stiffness"
             maxlength="140"
           />
         </label>

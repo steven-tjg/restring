@@ -1,7 +1,7 @@
 <script lang="ts">
   import { racquetTitle, stringNames } from '../lib/catalog';
   import { cutStringJob, racquets, say, stringJobs } from '../lib/db';
-  import { CUT_REASONS, daysBetweenDates, fmtHours, formatShortDate, formatTension, jobLabel, toDateStr } from '../lib/restring';
+  import { CUT_REASONS, daysBetweenDates, fmtHours, formatGauge, formatShortDate, formatTension, jobLabel, toDateStr } from '../lib/restring';
   import { back, go } from '../lib/router';
   import type { CutReason } from '../lib/types';
 
@@ -60,7 +60,7 @@
         {names.mains}{#if job.setup === 'hybrid'} / {names.crosses}{/if}
       </h3>
       <p class="muted mono" style="font-size:0.78rem;margin-top:0.2rem">
-        {jobLabel(job)} · {formatTension(job)}{#if job.gauge} · {job.gauge}{/if}
+        {jobLabel(job)} · {formatTension(job)}{#if formatGauge(job) !== '–'} · {formatGauge(job)}{/if}
       </p>
     </section>
 

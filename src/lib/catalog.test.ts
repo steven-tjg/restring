@@ -5,7 +5,10 @@ import {
   racquetModels,
   racquetNickname,
   racquetTitle,
+  stringBrandsForType,
+  stringGauges,
   stringModelsByType,
+  stringModelsForType,
   stringTypeOf,
   withCurrent,
 } from './catalog';
@@ -20,12 +23,23 @@ describe('catalog', () => {
     }
   });
 
-  it('every string model has a valid type, no duplicates', () => {
+  it('every string model has a valid type and non-empty gauges, no duplicates', () => {
     for (const [brand, models] of Object.entries(STRING_CATALOG)) {
       expect(models.length, brand).toBeGreaterThan(0);
       expect(new Set(models.map((m) => m.model)).size, brand).toBe(models.length);
-      for (const m of models) expect(TYPES, `${brand} ${m.model}`).toContain(m.type);
+      for (const m of models) {
+        expect(TYPES, `${brand} ${m.model}`).toContain(m.type);
+        expect(m.gauges.length, `${brand} ${m.model} gauges`).toBeGreaterThan(0);
+        expect(new Set(m.gauges).size, `${brand} ${m.model} duplicate gauge`).toBe(m.gauges.length);
+      }
     }
+  });
+
+  it('stringGauges resolves gauges for known models, or empty when unknown', () => {
+    expect(stringGauges('Restring', 'Zero')).toEqual(['1.23 mm', '1.28 mm']);
+    expect(stringGauges('Toroline', 'O-Toro')).toEqual(['1.23 mm']);
+    expect(stringGauges('Luxilon', 'Nope')).toEqual([]);
+    expect(stringGauges('Nope', 'ALU Power')).toEqual([]);
   });
 
   it('stringTypeOf resolves the type, or null when unknown', () => {
@@ -50,6 +64,15 @@ describe('catalog', () => {
       const names = g.models.map((m) => m.model);
       expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     }
+  });
+
+  it('stringBrandsForType and stringModelsForType filter by category', () => {
+    const natBrands = stringBrandsForType('natural');
+    expect(natBrands).toEqual(['Luxilon', 'Babolat', 'Wilson', 'Tecnifibre']);
+
+    const babolatNat = stringModelsForType('Babolat', 'natural').map((m) => m.model);
+    expect(babolatNat).toEqual(['Touch Tonic', 'VS Touch']);
+    expect(stringModelsForType('Toroline', 'natural')).toEqual([]);
   });
 
   it('withCurrent keeps a saved value that is not in the catalog', () => {

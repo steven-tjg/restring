@@ -14,7 +14,7 @@
     stringJobs,
     updateSession,
   } from '../lib/db';
-  import { costPerHour, evaluate, fmtHours, formatShortDate, formatTension, toDateStr } from '../lib/restring';
+  import { costPerHour, evaluate, fmtHours, formatGauge, formatShortDate, formatTension, toDateStr } from '../lib/restring';
   import { back } from '../lib/router';
   import type { Session, StringJob } from '../lib/types';
 
@@ -128,10 +128,13 @@
           <div class="spec-cell full"><div class="spec-k">Active string</div><div class="spec-v">{names.mains}</div></div>
         {/if}
         <div class="spec-cell"><div class="spec-k">Tension (M / X)</div><div class="spec-v mono">{formatTension(active)}</div></div>
-        <div class="spec-cell"><div class="spec-k">Gauge</div><div class="spec-v mono">{active.gauge || '–'}</div></div>
+        <div class="spec-cell"><div class="spec-k">{active.setup === 'hybrid' ? 'Gauge (M / X)' : 'Gauge'}</div><div class="spec-v mono">{formatGauge(active)}</div></div>
         <div class="spec-cell"><div class="spec-k">Total played</div><div class="spec-v mono">{fmtHours(active.playedMinutes)}</div></div>
         <div class="spec-cell"><div class="spec-k">Weekly pace</div><div class="spec-v mono">{ev.weeklyHours.toFixed(1)} h / wk</div></div>
         <div class="spec-cell"><div class="spec-k">Strung date</div><div class="spec-v mono">{formatShortDate(active.strungAt)}</div></div>
+        {#if active.stringer}
+          <div class="spec-cell"><div class="spec-k">Strung at</div><div class="spec-v">{active.stringer}</div></div>
+        {/if}
         <div class="spec-cell">
           <div class="spec-k">Cost</div>
           <div class="spec-v mono">

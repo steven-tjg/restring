@@ -25,7 +25,7 @@
     stringJobs,
   } from '../lib/db';
   import { formatSkillRating } from '../lib/profileOptions';
-  import { formatRelativeDay, formatTension, toDateStr } from '../lib/restring';
+  import { formatGauge, formatRelativeDay, formatTension, toDateStr } from '../lib/restring';
   import { go } from '../lib/router';
   import type { PublicStringSetup, Unit } from '../lib/types';
 
@@ -314,8 +314,8 @@
                           {convertedTension}{#if isConverted}<span class="muted"> ({formatTension(r.string)})</span>{/if}
                         </span>
                       {/if}
-                      {#if r.string.gauge}
-                        <span class="spec-pill">{r.string.gauge}</span>
+                      {#if formatGauge(r.string) !== '–'}
+                        <span class="spec-pill">{formatGauge(r.string)}</span>
                       {/if}
                     </div>
                     {#if r.string.notes}
