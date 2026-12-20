@@ -36,6 +36,8 @@ const RACQUET_BASE: Record<string, string[]> = {
     'Burn 100',
     'Burn 100S',
     'Burn 100LS',
+    'Profile Tour',
+    'Tour Yayuk Basuki',
   ],
   Babolat: [
     'Pure Aero',
