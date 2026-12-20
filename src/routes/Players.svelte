@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isAdmin } from '../lib/admin';
   import { user } from '../lib/auth';
   import { racquetNickname, racquetTitle } from '../lib/catalog';
   import {
@@ -49,6 +50,7 @@
   });
 
   const viewerUnit = $derived<Unit>($profile?.unit ?? 'lb');
+  const adminMode = $derived(isAdmin($user?.uid));
   const brands = $derived(collectRacquetBrands($publicPlayers));
 
   // Clear brand filter if that brand is no longer present in the feed.
@@ -272,7 +274,9 @@
                 </div>
               {/if}
             </div>
-            {#if updatedLabel}
+            {#if adminMode}
+              <a class="btn subtle sm" href="#/admin/user/{player.id}">Edit</a>
+            {:else if updatedLabel}
               <span class="player-updated mono">{updatedLabel}</span>
             {/if}
           </div>

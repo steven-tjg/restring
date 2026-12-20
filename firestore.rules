@@ -2,16 +2,20 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each user can only read and write their own data.
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'EEYzpGZKpgPO7RdKJDJICPDlTeB3';
+    }
+
+    // Each user can only read and write their own data; admin can read and write all users.
     match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if request.auth != null && (request.auth.uid == userId || isAdmin());
     }
 
     // Opt-in public player setups shown on the Players tab.
-    // Signed-in users can read all shared setups; each user can only manage their own.
+    // Signed-in users can read all shared setups; each user or admin can manage them.
     match /publicProfiles/{userId} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && (request.auth.uid == userId || isAdmin());
     }
   }
 }

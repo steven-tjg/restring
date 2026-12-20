@@ -5,6 +5,8 @@
   import { go, match, path as hashPath } from './lib/router';
   import { applyTheme, initTheme } from './lib/theme';
   import Auth from './routes/Auth.svelte';
+  import Admin from './routes/Admin.svelte';
+  import AdminUser from './routes/AdminUser.svelte';
   import Cut from './routes/Cut.svelte';
   import Home from './routes/Home.svelte';
   import Players from './routes/Players.svelte';
@@ -89,6 +91,10 @@
     <Players />
   {:else if m.name === 'settings'}
     <Settings />
+  {:else if m.name === 'admin'}
+    <Admin />
+  {:else if m.name === 'adminUser'}
+    <AdminUser uid={m.params.uid} />
   {:else if m.name === 'racquetNew'}
     <RacquetForm />
   {:else if m.name === 'racquet'}

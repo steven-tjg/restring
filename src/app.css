@@ -1762,3 +1762,11 @@ button:disabled {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+.admin-subform {
+  margin-top: 0.5rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-alt, var(--bg));
+}

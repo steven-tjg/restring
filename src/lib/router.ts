@@ -34,6 +34,8 @@ const ROUTES: Array<[string, string]> = [
   ['login', '/login'],
   ['signup', '/signup'],
   ['settings', '/settings'],
+  ['admin', '/admin'],
+  ['adminUser', '/admin/user/:uid'],
   ['racquetNew', '/racquet/new'],
   ['racquet', '/racquet/:id'],
   ['racquetEdit', '/racquet/:id/edit'],

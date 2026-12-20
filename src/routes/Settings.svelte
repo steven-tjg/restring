@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { logOut } from '../lib/auth';
+  import { isAdmin } from '../lib/admin';
+  import { logOut, user } from '../lib/auth';
   import {
     limits,
     profile,
@@ -47,6 +48,7 @@
 
   const activeTheme = $derived<Theme>($profile?.theme ?? getStoredTheme());
   const isSharing = $derived(Boolean($profile?.shareSetup));
+  const showAdmin = $derived(isAdmin($user?.uid));
   const legacyPlayStyle = $derived(
     $profile?.playStyle && !isValidPlayStyle($profile.playStyle) ? $profile.playStyle : '',
   );
@@ -318,6 +320,16 @@
       <button type="button" class="subtle grow" onclick={resetLimits}>Reset defaults</button>
     </div>
   </form>
+
+  {#if showAdmin}
+    <section class="card">
+      <h2>Admin</h2>
+      <p class="muted" style="font-size:0.84rem;margin-bottom:0.75rem">
+        Manage all users, edit their profiles, racquets, and active string setups.
+      </p>
+      <a class="btn primary block" href="#/admin">Manage users</a>
+    </section>
+  {/if}
 
   <section class="card">
     <h2>Export data</h2>
