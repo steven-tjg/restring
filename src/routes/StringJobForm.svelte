@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { STRINGER_OPTIONS, racquetTitle, stringNames, stringTypeOf } from '../lib/catalog';
+  import {
+    HYBRID_PACKS,
+    STRINGER_OPTIONS,
+    racquetTitle,
+    stringNames,
+    stringTypeOf,
+  } from '../lib/catalog';
   import { pendingSetupPrefill, publicStringNames } from '../lib/community';
   import { addStringJob, limits, profile, racquets, say, stringJobs, updateStringJob } from '../lib/db';
   import {
@@ -76,6 +82,7 @@
   let endReason = $state<CutReason | null>(null);
   let copiedBanner = $state<string | null>(null);
   let otherPickId = $state('');
+  let hybridPackId = $state('');
 
   const today = toDateStr(new Date());
   const dropStep = $derived(unit === 'kg' ? 1 : 2);
@@ -178,6 +185,26 @@
     const match = otherBagSetups.find((o) => o.job.id === pickedId);
     if (!match) return;
     applyCopySource(match.job, match.racquetName);
+  }
+
+  function pickHybridPack(e: Event) {
+    const pickedId = (e.currentTarget as HTMLSelectElement).value;
+    hybridPackId = '';
+    const pack = HYBRID_PACKS.find((p) => p.id === pickedId);
+    if (!pack) return;
+    mainsBrand = pack.mains.brand;
+    mainsModel = pack.mains.model;
+    mainsGauge = pack.mains.gauge ?? '';
+    crossesBrand = pack.crosses.brand;
+    crossesModel = pack.crosses.model;
+    crossesGauge = pack.crosses.gauge ?? '';
+    if (!notes.trim()) notes = `${pack.brand} ${pack.name}`;
+  }
+
+  function swapMainsCrosses() {
+    [mainsBrand, crossesBrand] = [crossesBrand, mainsBrand];
+    [mainsModel, crossesModel] = [crossesModel, mainsModel];
+    [mainsGauge, crossesGauge] = [crossesGauge, mainsGauge];
   }
 
   function clearPrefill() {
@@ -384,6 +411,23 @@
         <button type="button" class:on={setup === 'hybrid'} onclick={() => (setup = 'hybrid')}>Hybrid</button>
       </div>
 
+      {#if setup === 'hybrid' && HYBRID_PACKS.length}
+        <div class="stack" style="margin-top:0.85rem">
+          <select
+            aria-label="Hybrid pack preset"
+            bind:value={hybridPackId}
+            onchange={pickHybridPack}
+          >
+            <option value="">Quick-fill from hybrid pack (optional)…</option>
+            {#each HYBRID_PACKS as pack (pack.id)}
+              <option value={pack.id}>
+                {pack.brand} {pack.name} ({pack.mains.model} / {pack.crosses.model})
+              </option>
+            {/each}
+          </select>
+        </div>
+      {/if}
+
       <div class="card" style="margin-top:0.85rem">
         <StringPicker
           title={setup === 'hybrid' ? 'Mains' : 'String'}
@@ -395,6 +439,13 @@
       </div>
 
       {#if setup === 'hybrid'}
+        {#if mainsBrand || crossesBrand}
+          <div style="display:flex;justify-content:center;margin:-0.2rem 0 0.65rem">
+            <button type="button" class="pill-btn" onclick={swapMainsCrosses}>
+              ⇅ Swap mains ↔ crosses
+            </button>
+          </div>
+        {/if}
         <div class="card">
           <StringPicker
             title="Crosses"
